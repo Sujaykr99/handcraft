@@ -1,63 +1,83 @@
 const express = require('express')
 const router = express.Router()
 const Order = require('../models/Order')
-const Product = require('../models/Product')
 const { protect, sellerOnly, buyerOnly } = require('../middleware/auth')
+const { isId, isStr } = require('../utils/helpers')
 
-router.post('/', protect, buyerOnly, async (req, res) => {
-  try {
-    const { items, shippingAddress } = req.body
-    if (!items || items.length === 0) return res.status(400).json({ message: 'No items in order' })
-    let totalAmount = 0
-    const orderItems = []
-    let sellerId = null
-    for (const item of items) {
-      const product = await Product.findById(item.productId)
-      if (!product) return res.status(404).json({ message: 'Product not found' })
-      totalAmount += product.price * item.quantity
-      sellerId = product.seller
-      orderItems.push({ product: product._id, title: product.title, price: product.price, quantity: item.quantity, image: product.image })
-    }
-    const order = await Order.create({ buyer: req.user.id, seller: sellerId, items: orderItems, totalAmount, shippingAddress })
-    res.status(201).json(order)
-  } catch (error) { res.status(500).json({ message: error.message }) }
-})
+// Orders are CREATED by POST /api/payments/create-order.
+// Unpaid ("pending") orders are hidden from both buyer and seller lists.
 
-router.get('/my', protect, buyerOnly, async (req, res) => {
-  try {
-    const orders = await Order.find({ buyer: req.user.id }).populate('seller', 'name email').sort({ createdAt: -1 })
-    res.json(orders)
-  } catch (error) { res.status(500).json({ message: error.message }) }
-})
+// Seller moves an order forward one step at a time (matches the studio pages).
+const NEXT_STATUS = { confirmed: 'processing', processing: 'shipped', shipped: 'delivered' }
 
-router.get('/seller', protect, sellerOnly, async (req, res) => {
-  try {
-    const orders = await Order.find({ seller: req.user.id }).populate('buyer', 'name email').sort({ createdAt: -1 })
-    res.json(orders)
-  } catch (error) { res.status(500).json({ message: error.message }) }
-})
+// Adds the field names the existing frontend pages read (total, subtotal, item.product.title ...).
+const shape = (o) => {
+  const addr = o.shippingAddress || {}
+  return {
+    ...o,
+    total: o.totalAmount,
+    subtotal: o.totalAmount,
+    paymentMethod: 'razorpay',
+    userEmail: o.buyer && o.buyer.email,
+    shippingAddress: { ...addr, address: addr.street },
+    items: (o.items || []).map((i) => ({
+      ...i,
+      product: { _id: i.product, title: i.title, image: i.image, category: i.category },
+    })),
+  }
+}
 
-router.put('/:id/status', protect, sellerOnly, async (req, res) => {
+const listOrders = kind => async (req, res) => {
+  const filters = { [kind]: req.user.id, status: { $nin: kind === 'seller' ? ['pending', 'payment_review'] : ['pending'] } }
+  const paginated = req.query.page !== undefined
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1)
+  const limit = paginated ? 20 : 100
+  const orders = await Order.find(filters).populate(kind === 'seller' ? 'buyer' : 'seller', 'name email')
+    .sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit + 1).lean()
+  const result = orders.slice(0, limit).map(shape)
+  res.json(paginated ? { orders: result, hasNext: orders.length > limit } : result)
+}
+router.get('/my', protect, buyerOnly, listOrders('buyer'))
+const sellerOrders = listOrders('seller')
+router.get('/seller', protect, sellerOnly, sellerOrders)
+router.get('/artisan', protect, sellerOnly, sellerOrders) // the studio pages call this name
+
+router.put('/:id/status', protect, sellerOnly, async (req, res, next) => {
   try {
-    const { status } = req.body
+    if (!isId(req.params.id)) return res.status(404).json({ message: 'Order not found' })
     const order = await Order.findById(req.params.id)
     if (!order) return res.status(404).json({ message: 'Order not found' })
-    if (order.seller.toString() !== req.user.id) return res.status(403).json({ message: 'You can only manage your own orders' })
-    order.status = status
-    await order.save()
-    res.json(order)
-  } catch (error) { res.status(500).json({ message: error.message }) }
+    if (order.seller.toString() !== req.user.id) {
+      return res.status(403).json({ message: 'You can only manage your own orders' })
+    }
+
+    const { status } = req.body
+    if (!isStr(status) || NEXT_STATUS[order.status] !== status) {
+      return res.status(400).json({ message: `Cannot change status from "${order.status}" to "${status}"` })
+    }
+
+    const updated = await Order.findOneAndUpdate({ _id: order._id, seller: req.user.id, status: order.status },
+      { $set: { status } }, { new: true }).lean()
+    if (!updated) return res.status(409).json({ message: 'Order changed. Refresh the order.' })
+    res.json(shape(updated))
+  } catch (error) { next(error) }
 })
 
-router.get('/:id', protect, async (req, res) => {
+router.get('/:id', protect, async (req, res, next) => {
   try {
-    const order = await Order.findById(req.params.id).populate('seller', 'name email').populate('buyer', 'name email')
+    if (!isId(req.params.id)) return res.status(404).json({ message: 'Order not found' })
+    const order = await Order.findById(req.params.id)
+      .populate('seller', 'name email')
+      .populate('buyer', 'name email')
+      .lean()
     if (!order) return res.status(404).json({ message: 'Order not found' })
-    if (order.buyer._id.toString() !== req.user.id && order.seller._id.toString() !== req.user.id) {
+    const buyerId = String(order.buyer?._id)
+    const sellerId = String(order.seller?._id)
+    if (buyerId !== req.user.id && sellerId !== req.user.id) {
       return res.status(403).json({ message: 'You can only view your own orders' })
     }
-    res.json(order)
-  } catch (error) { res.status(500).json({ message: error.message }) }
+    res.json(shape(order))
+  } catch (error) { next(error) }
 })
 
 module.exports = router

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
@@ -46,7 +47,7 @@ const specialties = [
 ];
 
 export default function StudioProfilePage() {
-  const { user, setUser, darkMode, showToast } = useApp();
+  const { user, setUser, authReady, darkMode, showToast } = useApp();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -77,18 +78,9 @@ export default function StudioProfilePage() {
   const borderColor = dm ? "rgba(255,248,241,0.08)" : "rgba(30,27,23,0.08)";
   const inputBg = dm ? "#211c16" : C.surfaceDim;
 
-  if (!user || user.role !== "artisan") {
-    return (
-      <div style={{ background: bg, minHeight: "100vh", paddingTop: "80px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "1.5rem", padding: "2rem", textAlign: "center" }}>
-        <p style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "2rem", color: text }}>Artisan Access Required</p>
-        <Link href="/studio" style={{ fontFamily: C.sans, fontSize: "0.9rem", fontWeight: 600, background: `linear-gradient(135deg, ${C.primary}, ${C.primaryLight})`, color: "white", borderRadius: "9999px", padding: "1rem 2.5rem", textDecoration: "none" }}>
-          Back to Studio
-        </Link>
-      </div>
-    );
-  }
-
+  useEffect(() => { if (authReady && !user) router.replace("/login"); }, [authReady, user, router]);
   useEffect(() => {
+    if (!authReady || user?.role !== "artisan") return;
     const fetchProfile = async () => {
       try {
         const data = await apiRequest("/api/users/profile");
@@ -109,7 +101,10 @@ export default function StudioProfilePage() {
       }
     };
     fetchProfile();
-  }, [showToast]);
+  }, [authReady, showToast, user]);
+
+  if (!authReady) return <div style={{ background: bg, minHeight: "100vh" }} />;
+  if (user?.role !== "artisan") return <div style={{ background: bg, minHeight: "100vh", display: "grid", placeItems: "center", color: text }}>Artisan Access Required</div>;
 
   const handleChange = (field, value) => {
     if (field.startsWith("socialLinks.")) {
@@ -154,26 +149,12 @@ export default function StudioProfilePage() {
     try {
       const formData = new FormData();
       Object.entries(form).forEach(([key, value]) => {
-        if (key === "specialties") {
-          value.forEach(v => formData.append("specialties", v));
-        } else if (key === "socialLinks") {
-          Object.entries(value).forEach(([k, v]) => formData.append(`socialLinks.${k}`, v));
-        } else {
-          formData.append(key, value);
-        }
+        if (key === "specialties") value.forEach((specialty) => formData.append("specialties", specialty));
+        else formData.append(key, key === "socialLinks" ? JSON.stringify(value) : value);
       });
       if (avatarFile) formData.append("avatar", avatarFile);
 
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}/api/users/profile`, {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-        body: formData,
-      });
-
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Failed to update profile");
+      const data = await apiRequest("/api/users/profile", "PUT", formData);
 
       setUser({ ...user, ...data });
       showToast("Profile updated successfully!");

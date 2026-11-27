@@ -38,7 +38,7 @@ export default function Toaster() {
   };
 
   return (
-    <div
+    <div role="status" aria-live="polite"
       style={{
         position: "fixed",
         bottom: "2rem",

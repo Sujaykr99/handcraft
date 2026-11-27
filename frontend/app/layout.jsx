@@ -1,7 +1,8 @@
 import "./globals.css";
 import { AppProvider } from "@/context/AppContext";
+import RouteGuard from "@/components/layout/RouteGuard";
 import Navbar from "@/components/layout/Navbar";
-import { Toaster } from "@/components/ui/Toaster";
+import Toaster from "@/components/ui/Toaster";
 
 export const metadata = {
   title: "HandArt Marketplace",
@@ -20,7 +21,7 @@ export default function RootLayout({ children }) {
       <body className="antialiased">
         <AppProvider>
           <Navbar />
-          <main>{children}</main>
+          <main><RouteGuard>{children}</RouteGuard></main>
           <Toaster />
         </AppProvider>
       </body>

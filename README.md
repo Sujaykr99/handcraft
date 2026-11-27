@@ -212,11 +212,11 @@ Create `backend/.env` with:
 
 ```env
 PORT=5000
-MONGO_URI=mongodb+srv://craftadmin:craft1234@cluster0.brpzr0z.mongodb.net/craftstore?retryWrites=true&w=majority&appName=Cluster0
-JWT_SECRET=mysupersecretkey123
-CLOUDINARY_CLOUD_NAME=dlokpuewt
-CLOUDINARY_API_KEY=534643617822269
-CLOUDINARY_API_SECRET=mDOgVi0L8I9gSWwtpdYkqpteNWc
+MONGO_URI=<set in backend environment>
+JWT_SECRET=<set in backend environment>
+CLOUDINARY_CLOUD_NAME=<set in backend environment>
+CLOUDINARY_API_KEY=<set in backend environment>
+CLOUDINARY_API_SECRET=<set in backend environment>
 ```
 
 ## 🧪 API Endpoints

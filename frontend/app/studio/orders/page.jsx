@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
 import Button from "@/components/ui/Button";
@@ -31,7 +32,7 @@ const placeholderImgs = {
 };
 
 const statusConfig = {
-  pending: { label: "Pending", color: "#9f402d", bg: "rgba(159,64,45,0.1)", next: "confirmed" },
+  pending: { label: "Pending", color: "#9f402d", bg: "rgba(159,64,45,0.1)", next: null },
   confirmed: { label: "Confirmed", color: "#3a7a4a", bg: "rgba(58,122,74,0.1)", next: "processing" },
   processing: { label: "Processing", color: "#b8860b", bg: "rgba(184,134,11,0.1)", next: "shipped" },
   shipped: { label: "Shipped", color: "#1e4d8c", bg: "rgba(30,77,140,0.1)", next: "delivered" },
@@ -42,7 +43,9 @@ const statusConfig = {
 const statusOrder = ["pending", "confirmed", "processing", "shipped", "delivered"];
 
 export default function StudioOrdersPage() {
-  const { user, darkMode, showToast } = useApp();
+  const { user, authReady, darkMode, showToast } = useApp();
+  const [orderPage, setOrderPage] = useState(1);
+  const [hasNext, setHasNext] = useState(false);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState("");
@@ -56,23 +59,17 @@ export default function StudioOrdersPage() {
   const borderColor = dm ? "rgba(255,248,241,0.08)" : "rgba(30,27,23,0.08)";
   const inputBg = dm ? "#211c16" : C.surfaceDim;
 
-  if (!user || user.role !== "artisan") {
-    return (
-      <div style={{ background: bg, minHeight: "100vh", paddingTop: "80px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "1.5rem", padding: "2rem", textAlign: "center" }}>
-        <p style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "2rem", color: text }}>Artisan Access Required</p>
-        <Link href="/studio" style={{ fontFamily: C.sans, fontSize: "0.9rem", fontWeight: 600, background: `linear-gradient(135deg, ${C.primary}, ${C.primaryLight})`, color: "white", borderRadius: "9999px", padding: "1rem 2.5rem", textDecoration: "none" }}>
-          Back to Studio
-        </Link>
-      </div>
-    );
-  }
-
+  const router = useRouter();
+  useEffect(() => { if (authReady && !user) router.replace("/login"); }, [authReady, user, router]);
   useEffect(() => {
+    if (!authReady) return;
+    if (!user) { router.replace("/login"); return; }
+    if (user.role !== "artisan") return;
     const fetchOrders = async () => {
       try {
         setLoading(true);
-        const data = await apiRequest("/api/orders/artisan");
-        setOrders(data.orders || data);
+        const data = await apiRequest(`/api/orders/artisan?page=${orderPage}`);
+        setOrders(data.orders || data); setHasNext(!!data.hasNext);
       } catch (err) {
         showToast(err.message, "error");
       } finally {
@@ -80,7 +77,10 @@ export default function StudioOrdersPage() {
       }
     };
     fetchOrders();
-  }, [showToast]);
+  }, [showToast, user, router, authReady, orderPage]);
+
+  if (!authReady) return <div style={{ minHeight: "100vh" }} />;
+  if (user?.role !== "artisan") return <div style={{ background: bg, minHeight: "100vh", paddingTop: "80px", display: "grid", placeItems: "center", color: text }}>Artisan Access Required</div>;
 
   const handleStatusUpdate = async (orderId, newStatus) => {
     setUpdatingId(orderId);
@@ -204,8 +204,8 @@ export default function StudioOrdersPage() {
               >
                 {/* Product Image */}
                 <div style={{ width: "70px", height: "70px", borderRadius: "0.5rem", overflow: "hidden", background: C.surfaceDim }}>
-                  {order.items[0]?.product?.image && (
-                    <img src={order.items[0].product.image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  {(order.items?.[0]?.image || order.items?.[0]?.product?.image) && (
+                    <img src={order.items?.[0]?.image || order.items?.[0]?.product?.image || placeholderImgs.Pottery} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   )}
                 </div>
 
@@ -290,6 +290,10 @@ export default function StudioOrdersPage() {
             ))}
           </div>
         )}
+          {(hasNext || orderPage > 1) && <nav aria-label="Order pages" style={{display:"flex",gap:"1rem",alignItems:"center"}}>
+            <button disabled={orderPage <= 1} onClick={()=>setOrderPage(orderPage-1)}>Previous</button>
+            <span>Page {orderPage}</span><button disabled={!hasNext} onClick={()=>setOrderPage(orderPage+1)}>Next</button>
+          </nav>}
       </div>
     </div>
   );

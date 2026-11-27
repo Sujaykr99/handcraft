@@ -13,9 +13,8 @@ const C = {
 };
 
 export default function Navbar() {
-  const { cartCount, user, setUser, wishlist, darkMode, toggleDarkMode, logout } = useApp();
+  const { cartCount, user, wishlist, darkMode, toggleDarkMode, logout } = useApp();
   const [scrolled, setScrolled] = useState(false);
-  const isBuyer = user?.role === "buyer";
   const isArtisan = user?.role === "artisan";
 
   useEffect(() => {
@@ -33,13 +32,13 @@ export default function Navbar() {
     ? dm
       ? "rgba(26,20,16,0.92)"
       : "rgba(255,248,241,0.92)"
-    : "transparent";
+    : dm ? "#271d1b" : "#f8f1df";
   const border = scrolled ? "1px solid rgba(30,27,23,0.07)" : "none";
   const linkColor = dm ? "rgba(255,248,241,0.75)" : "#3a3530";
   const logoColor = dm ? C.surface : C.onSurface;
 
   return (
-    <nav
+    <nav className="main-nav"
       style={{
         position: "fixed",
         top: 0,
@@ -116,7 +115,7 @@ export default function Navbar() {
               My Studio
             </Link>
             <Link
-              href="/products"
+              href="/studio/products"
               style={{
                 fontFamily: C.sans,
                 fontSize: "0.78rem",
@@ -126,7 +125,20 @@ export default function Navbar() {
                 transition: "color 0.2s",
               }}
             >
-              View Store
+              My Products
+            </Link>
+            <Link
+              href="/studio/orders"
+              style={{
+                fontFamily: C.sans,
+                fontSize: "0.78rem",
+                color: linkColor,
+                fontWeight: 400,
+                letterSpacing: "0.01em",
+                transition: "color 0.2s",
+              }}
+            >
+              Orders Track
             </Link>
           </>
         )}
@@ -148,7 +160,7 @@ export default function Navbar() {
           {dm ? "☀" : "◐"}
         </button>
 
-        {isBuyer ? (
+        {!isArtisan && (
           <>
             <Link
               href="/wishlist"
@@ -236,21 +248,6 @@ export default function Navbar() {
               )}
             </Link>
           </>
-        ) : (
-          <button
-            onClick={toggleDarkMode}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              fontSize: "0.95rem",
-              color: dm ? C.surface : C.onSurface,
-              padding: 0,
-              lineHeight: 1,
-            }}
-          >
-            {dm ? "☀" : "◐"}
-          </button>
         )}
 
         {user ? (

@@ -1,32 +1,17 @@
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  (process.env.NODE_ENV === "development"
-    ? "http://localhost:5000"
-    : "https://handart-backend.onrender.com");
+const API_URL = "";
 
 export async function apiRequest(endpoint, method = "GET", body = null, token = null) {
-  const headers = {
-    "Content-Type": "application/json",
-  };
-
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  const config = {
-    method,
-    headers,
-  };
-
-  if (body != null) {
-    config.body = JSON.stringify(body);
-  }
-
+  const multipart = typeof FormData !== "undefined" && body instanceof FormData;
+  const headers = body != null && !multipart ? { "Content-Type": "application/json" } : {};
+  const sessionToken = token;
+  if (sessionToken) headers.Authorization = `Bearer ${sessionToken}`;
+  const config = { method, headers };
+  if (body != null) config.body = multipart ? body : JSON.stringify(body);
   let response;
   try {
-    response = await fetch(`${API_URL}${endpoint}`, config);
+    response = await fetch(`${API_URL}${endpoint}`, { ...config, cache: "no-store", signal: AbortSignal.timeout(45000) });
   } catch {
-    throw new Error(`Unable to reach server at ${API_URL}. Is the backend running?`);
+    throw new Error("The shop could not be reached. Please try again.");
   }
 
   const data = await response.json().catch(() => ({}));

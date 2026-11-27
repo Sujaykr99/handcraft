@@ -32,7 +32,7 @@ const placeholderImgs = {
 };
 
 const statusConfig = {
-  pending: { label: "Pending", color: "#9f402d", bg: "rgba(159,64,45,0.1)", next: "confirmed" },
+  pending: { label: "Pending", color: "#9f402d", bg: "rgba(159,64,45,0.1)", next: null },
   confirmed: { label: "Confirmed", color: "#3a7a4a", bg: "rgba(58,122,74,0.1)", next: "processing" },
   processing: { label: "Processing", color: "#b8860b", bg: "rgba(184,134,11,0.1)", next: "shipped" },
   shipped: { label: "Shipped", color: "#1e4d8c", bg: "rgba(30,77,140,0.1)", next: "delivered" },
@@ -45,7 +45,7 @@ const statusOrder = ["pending", "confirmed", "processing", "shipped", "delivered
 export default function StudioOrderDetailPage() {
   const { id } = useParams();
   const router = useRouter();
-  const { user, darkMode, showToast } = useApp();
+  const { user, authReady, darkMode, showToast } = useApp();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
@@ -58,8 +58,13 @@ export default function StudioOrderDetailPage() {
   const borderColor = dm ? "rgba(255,248,241,0.08)" : "rgba(30,27,23,0.08)";
 
   useEffect(() => {
-    if (!user || user.role !== "artisan") {
-      router.push("/studio");
+    if (!authReady) return;
+    if (!user) {
+      router.replace("/login");
+      return;
+    }
+    if (user.role !== "artisan") {
+      router.replace("/studio");
       return;
     }
     const fetchOrder = async () => {
@@ -67,8 +72,8 @@ export default function StudioOrderDetailPage() {
         setLoading(true);
         const data = await apiRequest(`/api/orders/${id}`);
         // Filter items to only this artisan's products
-        const artisanItems = data.items.filter(item => item.product?.seller?._id === user._id);
-        if (artisanItems.length === 0) {
+        const artisanItems = data.items || [];
+        if (data.seller?._id && data.seller._id !== user._id) {
           router.push("/studio/orders");
           return;
         }
@@ -81,7 +86,7 @@ export default function StudioOrderDetailPage() {
       }
     };
     fetchOrder();
-  }, [id, user, router, showToast]);
+  }, [id, user, authReady, router, showToast]);
 
   const handleStatusUpdate = async (newStatus) => {
     if (!order) return;
@@ -97,7 +102,7 @@ export default function StudioOrderDetailPage() {
     }
   };
 
-  if (loading) {
+  if (!authReady || loading) {
     return (
       <div style={{ background: bg, minHeight: "100vh", paddingTop: "80px", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div style={{ textAlign: "center", fontFamily: C.sans, color: muted }}>Loading order...</div>
@@ -161,22 +166,22 @@ export default function StudioOrderDetailPage() {
               <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
                 {order.items.map((item, i) => (
                   <div key={i} style={{ display: "flex", gap: "1.5rem", padding: "1rem", background: dm ? "#211c16" : C.surfaceLow, borderRadius: "0.75rem" }}>
-                    <Link href={`/studio/products/${item.product._id}/edit`} style={{ flexShrink: 0 }}>
+                    <Link href={item.product?._id ? `/studio/products/${item.product._id}/edit` : "/studio/products"} style={{ flexShrink: 0 }}>
                       <div style={{ width: "100px", height: "100px", borderRadius: "0.75rem", overflow: "hidden", background: C.surfaceDim }}>
                         <img
-                          src={item.product.image || placeholderImgs[item.product.category] || placeholderImgs.Pottery}
-                          alt={item.product.title}
+                          src={item.image || item.product?.image || placeholderImgs[item.product?.category] || placeholderImgs.Pottery}
+                          alt={item.product?.title || item.title || "Order item"}
                           style={{ width: "100%", height: "100%", objectFit: "cover" }}
                         />
                       </div>
                     </Link>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <Link href={`/studio/products/${item.product._id}/edit`} style={{ textDecoration: "none" }}>
+                      <Link href={item.product?._id ? `/studio/products/${item.product._id}/edit` : "/studio/products"} style={{ textDecoration: "none" }}>
                         <p style={{ fontFamily: C.sans, fontSize: "0.7rem", letterSpacing: "0.1em", textTransform: "uppercase", color: C.primary, marginBottom: "0.25rem" }}>
-                          {item.product.category}
+                          {item.product?.category || "Handcrafted item"}
                         </p>
                         <h3 style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "1.05rem", fontWeight: 400, color: text, marginBottom: "0.25rem", lineHeight: 1.3 }}>
-                          {item.product.title}
+                          {item.product?.title || item.title}
                         </h3>
                       </Link>
                       <p style={{ fontFamily: C.sans, fontSize: "0.85rem", color: muted, marginTop: "0.5rem" }}>
@@ -260,11 +265,11 @@ export default function StudioOrderDetailPage() {
             <div style={{ background: cardBg, borderRadius: "1.25rem", padding: "2rem", border: `1px solid ${borderColor}` }}>
               <h2 style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "1.5rem", fontWeight: 400, color: text, marginBottom: "1.5rem" }}>Shipping Address</h2>
               <div style={{ fontFamily: C.sans, color: text, lineHeight: 1.8 }}>
-                <p style={{ fontWeight: 600 }}>{order.shippingAddress.fullName}</p>
-                <p>{order.shippingAddress.address}</p>
-                {order.shippingAddress.landmark && <p>{order.shippingAddress.landmark}</p>}
-                <p>{order.shippingAddress.city}, {order.shippingAddress.state} - {order.shippingAddress.pincode}</p>
-                <p>Phone: {order.shippingAddress.phone}</p>
+                <p style={{ fontWeight: 600 }}>{order.shippingAddress?.fullName || "Customer"}</p>
+                <p>{order.shippingAddress?.street || ""}</p>
+                {order.shippingAddress?.landmark && <p>{order.shippingAddress.landmark}</p>}
+                <p>{order.shippingAddress?.city || ""}, {order.shippingAddress?.state || ""} - {order.shippingAddress?.pincode || ""}</p>
+                <p>Phone: {order.shippingAddress?.phone || "Unavailable"}</p>
               </div>
             </div>
 
@@ -323,7 +328,7 @@ export default function StudioOrderDetailPage() {
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
                     <span>Customer</span>
-                    <span style={{ color: text, fontWeight: 500 }}>{order.shippingAddress.fullName}</span>
+                  <span style={{ color: text, fontWeight: 500 }}>{order.shippingAddress?.fullName || "Customer"}</span>
                   </div>
                 </div>
               </div>
@@ -342,7 +347,7 @@ export default function StudioOrderDetailPage() {
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
                   <span>Phone</span>
-                  <span style={{ color: text }}>{order.shippingAddress.phone}</span>
+                  <span style={{ color: text }}>{order.shippingAddress?.phone || "Unavailable"}</span>
                 </div>
               </div>
             </div>

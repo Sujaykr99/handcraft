@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/api";
@@ -60,6 +60,12 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
 
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("role") === "artisan") {
+      setForm(f => ({ ...f, role: "artisan" })); setStep("details");
+    }
+  }, []);
+
   const dm = darkMode;
   const bg = dm ? "#1a1410" : C.surface;
   const cardBg = dm ? "#2a2218" : "#ffffff";
@@ -105,10 +111,10 @@ export default function SignupPage() {
         password: form.password,
         role: form.role,
       });
-      localStorage.setItem("token", data.token);
+      localStorage.removeItem("token");
       setUser({ _id: data._id, name: data.name, email: data.email, role: data.role });
       showToast(`Welcome to HandArt, ${data.name.split(" ")[0]}!`);
-      router.push(data.role === "artisan" ? "/studio" : "/my-account");
+      router.push(data.role === "artisan" ? "/studio" : "/");
     } catch (err) {
       showToast(err.message, "error");
     } finally {
@@ -346,7 +352,7 @@ export default function SignupPage() {
 
           <p style={{ textAlign: "center", fontFamily: C.sans, fontSize: "0.82rem", color: muted, marginTop: "1.5rem" }}>
             Already have an account?{" "}
-            <Link href="/login" style={{ color: C.primary, fontWeight: 500, textDecoration: "none" }}>Sign in →</Link>
+          <Link href="/login" style={{ color: C.primary, fontWeight: 500, textDecoration: "none" }}>Sign in →</Link>
           </p>
         </div>
       )}

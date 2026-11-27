@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { apiRequest } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
 import Button from "@/components/ui/Button";
@@ -32,7 +33,7 @@ const categories = [
 ];
 
 export default function NewProductPage() {
-  const { user, darkMode, showToast } = useApp();
+  const { user, authReady, darkMode, showToast } = useApp();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
@@ -60,7 +61,12 @@ export default function NewProductPage() {
   const borderColor = dm ? "rgba(255,248,241,0.08)" : "rgba(30,27,23,0.08)";
   const inputBg = dm ? "#211c16" : C.surfaceDim;
 
-  if (!user || user.role !== "artisan") {
+  useEffect(() => {
+    if (authReady && !user) router.replace("/login");
+  }, [authReady, user, router]);
+
+  if (!authReady) return <div style={{ background: bg, minHeight: "100vh" }} />;
+  if (user?.role !== "artisan") {
     return (
       <div style={{ background: bg, minHeight: "100vh", paddingTop: "80px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "1.5rem", padding: "2rem", textAlign: "center" }}>
         <p style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "2rem", color: text }}>Artisan Access Required</p>
@@ -89,7 +95,7 @@ export default function NewProductPage() {
 
   const handleImageUpload = (files) => {
     const newFiles = Array.from(files).slice(0, 5 - images.length);
-    const validFiles = newFiles.filter(f => f.type.startsWith("image/") && f.size <= 5 * 1024 * 1024);
+    const validFiles = newFiles.filter(f => ["image/jpeg", "image/png", "image/webp"].includes(f.type) && f.size <= 5 * 1024 * 1024);
 
     if (validFiles.length !== newFiles.length) {
       showToast("Only image files under 5MB are allowed", "error");
@@ -125,8 +131,6 @@ export default function NewProductPage() {
 
     setLoading(true);
     try {
-      // For now, we'll send the first image as base64
-      // In production, you'd upload to cloudinary/s3 first
       const formData = new FormData();
       Object.entries(form).forEach(([key, value]) => {
         formData.append(key, value);
@@ -135,16 +139,7 @@ export default function NewProductPage() {
         formData.append("images", img);
       });
 
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}/api/products`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-        body: formData,
-      });
-
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Failed to create product");
+      await apiRequest("/api/products", "POST", formData);
 
       showToast("Product created successfully!");
       router.push("/studio/products");

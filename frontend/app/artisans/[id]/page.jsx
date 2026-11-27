@@ -241,7 +241,7 @@ export default function ArtisanProfilePage() {
                         >
                           <div style={{ position: "relative", aspectRatio: "4/3", overflow: "hidden" }}>
                             <img
-                              src={product.image || placeholderImgs[product.category] || placeholderImgs.Pottery}
+                              src={product.images?.[0] || product.image || placeholderImgs[product.category] || placeholderImgs.Pottery}
                               alt={product.title}
                               style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.5s ease" }}
                               onMouseEnter={e => e.currentTarget.style.transform = "scale(1.06)"}
@@ -280,8 +280,8 @@ export default function ArtisanProfilePage() {
                           </div>
                           <div style={{ padding: "0 1.25rem 1.25rem" }}>
                             <button
-                              onClick={(e) => { e.preventDefault(); e.stopPropagation(); addToCart(product); }}
-                              disabled={product.stock === 0}
+                              onClick={(e) => { e.preventDefault(); e.stopPropagation(); addToCart({ _id: product._id, title: product.title, price: product.price, image: product.images?.[0] || product.image || placeholderImgs[product.category] || placeholderImgs.Pottery, stock: product.stock }); }}
+                              disabled={product.stock <= 0}
                               style={{
                                 width: "100%", padding: "0.65rem", borderRadius: "9999px", border: "none",
                                 cursor: product.stock > 0 ? "pointer" : "not-allowed",
@@ -291,7 +291,7 @@ export default function ArtisanProfilePage() {
                                 color: product.stock > 0 ? "white" : muted
                               }}
                             >
-                              {product.stock > 0 ? "Add to Collection" : "Sold Out"}
+                              {product.stock > 0 ? "Add to Collection" : "Out of stock"}
                             </button>
                           </div>
                         </div>

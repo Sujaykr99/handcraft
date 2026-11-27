@@ -34,7 +34,7 @@ const placeholderImgs = {
 const categories = ["Pottery", "Jewellery", "Textiles", "Paintings", "Woodwork", "Candles", "Baskets", "Leather"];
 
 export default function StudioProductsPage() {
-  const { user, darkMode, showToast } = useApp();
+  const { user, authReady, darkMode, showToast } = useApp();
   const router = useRouter();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -51,7 +51,18 @@ export default function StudioProductsPage() {
   const borderColor = dm ? "rgba(255,248,241,0.08)" : "rgba(30,27,23,0.08)";
   const inputBg = dm ? "#211c16" : C.surfaceDim;
 
-  if (!user || user.role !== "artisan") {
+  useEffect(() => { if (authReady && !user) router.replace("/login"); }, [authReady, user, router]);
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try { setLoading(true); const data = await apiRequest("/api/products?seller=me"); setProducts(data.products || data); }
+      catch (err) { showToast(err.message, "error"); }
+      finally { setLoading(false); }
+    };
+    if (user?.role === "artisan") fetchProducts();
+  }, [showToast, user]);
+
+  if (!authReady) return <div style={{ background: bg, minHeight: "100vh" }} />;
+  if (user?.role !== "artisan") {
     return (
       <div style={{ background: bg, minHeight: "100vh", paddingTop: "80px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "1.5rem", padding: "2rem", textAlign: "center" }}>
         <p style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "2rem", color: text }}>Artisan Access Required</p>
@@ -61,21 +72,6 @@ export default function StudioProductsPage() {
       </div>
     );
   }
-
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        setLoading(true);
-        const data = await apiRequest("/api/products?seller=me");
-        setProducts(data.products || data);
-      } catch (err) {
-        showToast(err.message, "error");
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchProducts();
-  }, [showToast]);
 
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this product? This cannot be undone.")) return;
@@ -201,7 +197,7 @@ export default function StudioProductsPage() {
               >
                 <div style={{ position: "relative", aspectRatio: "4/3", overflow: "hidden" }}>
                   <img
-                    src={product.image || placeholderImgs[product.category] || placeholderImgs.Pottery}
+                    src={product.images?.[0] || product.image || placeholderImgs[product.category] || placeholderImgs.Pottery}
                     alt={product.title}
                     style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.3s" }}
                   />

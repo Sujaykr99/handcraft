@@ -72,3 +72,6 @@
     }
   }
 }
+@media(max-width:760px){nav.main-nav{padding:.65rem 1rem!important;gap:1rem;overflow-x:auto;white-space:nowrap}nav.main-nav>*{flex-shrink:0}}:focus-visible{outline:3px solid #307d90!important;outline-offset:3px}
+@media(max-width:720px){div:has(>.shop-filters){display:block!important}.shop-filters{position:static!important;min-height:0!important;width:100%!important}.shop-list{padding:1rem!important;min-width:0}.shop-list>div:first-child{flex-wrap:wrap;gap:1rem}}
+ .shop-help{position:fixed;bottom:1rem;right:1rem;z-index:40;display:grid;justify-items:end;gap:.5rem}.shop-help section{width:min(21rem,calc(100vw - 2rem));max-height:65vh;overflow:auto;background:#fff6e7;color:#422825;border:1px solid #cbb792;border-radius:1rem;padding:1.2rem;box-shadow:0 8px 32px #34202033}.shop-help h2{font:1.8rem Georgia,serif}.shop-help label,.shop-help a{display:block;margin:.6rem 0}.shop-help a{text-decoration:underline}.shop-help input{width:100%;padding:.5rem;border:1px solid;border-radius:.3rem}.shop-help button{background:#702c32;color:#fff7e8;border-radius:2rem;padding:.5rem 1rem}.shop-help form button{margin:.5rem 0}

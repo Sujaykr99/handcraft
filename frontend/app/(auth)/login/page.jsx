@@ -50,10 +50,10 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const data = await apiRequest("/api/auth/login", "POST", { email, password });
-      localStorage.setItem("token", data.token);
+      localStorage.removeItem("token");
       setUser({ _id: data._id, name: data.name, email: data.email, role: data.role });
       showToast(`Welcome back, ${data.name.split(" ")[0]}!`);
-      router.push(data.role === "artisan" ? "/studio" : "/my-account");
+      router.push(data.role === "artisan" ? "/studio" : "/");
     } catch (err) {
       showToast(err.message, "error");
     } finally {
@@ -150,9 +150,7 @@ export default function LoginPage() {
         </div>
         <p style={{ textAlign: "center", fontFamily: C.sans, fontSize: "0.82rem", color: muted, marginTop: "1.5rem" }}>
           Don't have an account?{" "}
-          <Link href="/signup" style={{ color: C.primary, fontWeight: 500, textDecoration: "none" }}>
-            Create one →
-          </Link>
+         <Link href="/signup" style={{ color: C.primary, fontWeight: 500, textDecoration: "none" }}>Sign up →</Link>
         </p>
       </div>
     </div>

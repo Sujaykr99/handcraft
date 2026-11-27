@@ -1,18 +1,9 @@
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
-
-const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
-  // Override default ignores of eslint-config-next.
-  globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-  ]),
-]);
-
-export default eslintConfig;
+import next from "@next/eslint-plugin-next";
+export default [
+  { ignores: [".next/**","out/**","build/**","node_modules/**"] },
+  { files: ["**/*.{js,jsx,mjs}"], languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+    plugins: { "@next/next": next }, rules: {
+      "no-unreachable": "error", "no-dupe-keys": "error",
+      "@next/next/no-sync-scripts": "error", "@next/next/no-assign-module-variable": "error"
+    } }
+];

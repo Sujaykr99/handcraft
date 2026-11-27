@@ -116,57 +116,18 @@ function WishlistItem({ product, onAddToCart, onRemove, darkMode }) {
 }
 
 export default function WishlistPage() {
-  const { wishlist, toggleWishlist, addToCart, removeFromWishlist, darkMode, user, showToast } = useApp();
+  const { wishlist, addToCart, removeFromWishlist, darkMode, user } = useApp();
   const router = useRouter();
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { savedProducts: products, bagReady, bagError, refreshBag } = useApp();
+
 
   const dm = darkMode;
   const bg = dm ? "#1a1410" : C.surface;
-  const cardBg = dm ? "#2a2218" : "#ffffff";
   const text = dm ? "#fff8f1" : C.onSurface;
   const muted = dm ? "#b5a898" : C.muted;
-  const borderColor = dm ? "rgba(255,248,241,0.08)" : "rgba(30,27,23,0.08)";
 
-  useEffect(() => {
-    if (!user) return;
-    const fetchWishlistProducts = async () => {
-      try {
-        setLoading(true);
-        // Fetch all products and filter by wishlist
-        const data = await apiRequest("/api/products");
-        const wishlistProducts = data.filter(p => wishlist.includes(p._id));
-        setProducts(wishlistProducts);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchWishlistProducts();
-  }, [user, wishlist]);
-
-  if (!user) {
-    return (
-      <div style={{ background: bg, minHeight: "100vh", paddingTop: "80px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "1.5rem", padding: "2rem", textAlign: "center" }}>
-        <div style={{ fontSize: "4rem" }}>🤍</div>
-        <p style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "2rem", color: text }}>Your wishlist is empty</p>
-        <p style={{ fontFamily: C.sans, fontSize: "0.9rem", color: muted, maxWidth: "400px" }}>
-          Sign in to save your favorite handmade pieces and never lose them.
-        </p>
-        <div style={{ display: "flex", gap: "1rem" }}>
-          <button onClick={() => router.push("/login")} style={{ fontFamily: C.sans, fontSize: "0.9rem", fontWeight: 600, background: `linear-gradient(135deg, ${C.primary}, ${C.primaryLight})`, color: "white", border: "none", borderRadius: "9999px", padding: "1rem 2.5rem", cursor: "pointer" }}>
-            Sign In
-          </button>
-          <button onClick={() => router.push("/signup")} style={{ fontFamily: C.sans, fontSize: "0.9rem", fontWeight: 600, border: `2px solid ${C.primary}`, color: C.primary, background: "transparent", borderRadius: "9999px", padding: "1rem 2.5rem", cursor: "pointer" }}>
-            Create Account
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (loading) {
+  if (bagError) return <div style={{padding:"8rem 2rem"}} role="alert">{bagError} <button onClick={refreshBag}>Retry</button></div>;
+  if (!bagReady) {
     return (
       <div style={{ background: bg, minHeight: "100vh", paddingTop: "80px", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div style={{ textAlign: "center", fontFamily: C.sans, color: muted }}>Loading your wishlist...</div>
@@ -186,7 +147,11 @@ export default function WishlistPage() {
           </div>
           {products.length > 0 && (
             <button
-              onClick={() => { if (window.confirm("Remove all items from wishlist?")) products.forEach(p => removeFromWishlist(p._id)); }}
+              onClick={() => {
+                if (window.confirm("Remove all items from wishlist?")) {
+                  products.forEach((p) => removeFromWishlist(p._id));
+                }
+              }}
               style={{
                 fontFamily: C.sans,
                 fontSize: "0.75rem",
@@ -211,13 +176,20 @@ export default function WishlistPage() {
             <p style={{ fontFamily: C.sans, fontSize: "0.9rem", color: muted, maxWidth: "400px", margin: "0 auto 2rem" }}>
               Save items you love by clicking the heart icon on any product.
             </p>
-            <Link href="/products" style={{ fontFamily: C.sans, fontSize: "0.9rem", fontWeight: 600, background: `linear-gradient(135deg, ${C.primary}, ${C.primaryLight})`, color: "white", borderRadius: "9999px", padding: "1rem 2.5rem", textDecoration: "none", display: "inline-block" }}>
-              Explore Collection
-            </Link>
+            <div style={{ display: "flex", gap: "1rem", justifyContent: "center", flexWrap: "wrap" }}>
+              <Link href="/products" style={{ fontFamily: C.sans, fontSize: "0.9rem", fontWeight: 600, background: `linear-gradient(135deg, ${C.primary}, ${C.primaryLight})`, color: "white", borderRadius: "9999px", padding: "1rem 2.5rem", textDecoration: "none", display: "inline-block" }}>
+                Explore Collection
+              </Link>
+              {!user && (
+                <button onClick={() => router.push("/login")} style={{ fontFamily: C.sans, fontSize: "0.9rem", fontWeight: 600, border: `2px solid ${C.primary}`, color: C.primary, background: "transparent", borderRadius: "9999px", padding: "1rem 2.5rem", cursor: "pointer" }}>
+                  Sign In
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-            {products.map(product => (
+            {products.map((product) => (
               <WishlistItem
                 key={product._id}
                 product={product}

@@ -46,9 +46,25 @@ export default function MyAccountPage() {
   const { user, setUser, darkMode, showToast, logout } = useApp();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("profile");
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("tab") === "orders") setActiveTab("orders"); }, []);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [success, setSuccess] = useState("");
+  const [orderPage, setOrderPage] = useState(1);
+  const [hasNext, setHasNext] = useState(false);
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+
+  useEffect(() => {
+    if (activeTab !== "orders" || !user) return;
+    let active = true;
+    setOrdersLoading(true);
+    apiRequest(`/api/orders/my?page=${orderPage}`)
+      .then((data) => { if (active) {setOrders(data.orders || data); setHasNext(!!data.hasNext)} })
+      .catch((err) => { if (active) showToast(err.message, "error"); })
+      .finally(() => { if (active) setOrdersLoading(false); });
+    return () => { active = false; };
+  }, [activeTab, user, showToast, orderPage]);
 
   const [profileForm, setProfileForm] = useState({
     name: user?.name || "",
@@ -97,7 +113,9 @@ export default function MyAccountPage() {
     setErrors({});
     setSuccess("");
     try {
-      const data = await apiRequest("/api/users/profile", "PUT", profileForm);
+      const formData = new FormData();
+      Object.entries(profileForm).forEach(([key, value]) => formData.append(key, value));
+      const data = await apiRequest("/api/users/profile", "PUT", formData);
       setUser({ ...user, ...data });
       setSuccess("Profile updated successfully!");
     } catch (err) {
@@ -126,7 +144,8 @@ export default function MyAccountPage() {
         currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
       });
-      setSuccess("Password changed successfully!");
+      showToast("Password changed. Please sign in again.");
+      await logout();
       setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
     } catch (err) {
       setErrors({ submit: err.message });
@@ -143,6 +162,7 @@ export default function MyAccountPage() {
   };
 
   const tabs = [
+    { key: "orders", label: "Orders", icon: "□" },
     { key: "profile", label: "Profile", icon: "👤" },
     { key: "security", label: "Security", icon: "🔒" },
     { key: "addresses", label: "Addresses", icon: "📍" },
@@ -226,6 +246,23 @@ export default function MyAccountPage() {
             <div style={{ background: "rgba(90,122,74,0.1)", border: `1px solid #5a7a4a`, borderRadius: "0.75rem", padding: "1rem", marginBottom: "1.5rem", color: "#5a7a4a", fontFamily: C.sans, fontSize: "0.85rem" }}>
               {success}
             </div>
+          )}
+
+          {activeTab === "orders" && (
+            <section style={{ background: cardBg, borderRadius: "1.25rem", padding: "2rem", border: `1px solid ${borderColor}` }}>
+              <h2 style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "1.5rem", fontWeight: 400, color: text, marginBottom: "1.5rem" }}>Your Orders</h2>
+              {ordersLoading ? <p style={{ color: muted }}>Loading orders...</p> : orders.length === 0 ? <p style={{ color: muted }}>You have no orders yet.</p> : orders.map((order) => (
+                <article key={order._id} style={{ padding: "1.25rem 0", borderTop: `1px solid ${borderColor}` }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}><div><strong style={{ color: text }}>Order #{order._id?.slice(-8)}</strong><p style={{ color: muted, margin: "0.35rem 0" }}>{new Date(order.createdAt).toLocaleDateString("en-IN")} · {order.status} · Payment {order.paymentStatus}</p></div><strong style={{ color: text }}>₹{Number(order.total || 0).toLocaleString("en-IN")}</strong></div>
+                  {(order.items || []).map((item, index) => <div key={`${order._id}-${index}`} style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginTop: "0.75rem", color: text }}>{item.image && <img src={item.image} alt="" style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover" }} />}<span>{item.title} · Qty {item.quantity} · ₹{item.price}</span></div>)}
+                  <p style={{ color: muted, marginBottom: 0 }}>Ship to: {order.shippingAddress?.city || "Address unavailable"}</p>
+                </article>
+              ))}
+          {(hasNext || orderPage > 1) && <nav aria-label="Order pages" style={{display:"flex",gap:"1rem",alignItems:"center"}}>
+            <button disabled={orderPage <= 1} onClick={()=>setOrderPage(orderPage-1)}>Previous</button>
+            <span>Page {orderPage}</span><button disabled={!hasNext} onClick={()=>setOrderPage(orderPage+1)}>Next</button>
+          </nav>}
+            </section>
           )}
 
           {/* Profile Tab */}

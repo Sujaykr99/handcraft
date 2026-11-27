@@ -1,39 +1,31 @@
 const jwt = require('jsonwebtoken')
+const User = require('../models/User')
 
-const protect = (req, res, next) => {
-  const authHeader = req.headers.authorization
-
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ message: 'No token — access denied' })
-  }
-
-  const token = authHeader.split(' ')[1]
-
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET)
-    req.user = decoded
-    next()
-  } catch (error) {
-    res.status(401).json({ message: 'Invalid or expired token' })
-  }
+const authenticate = optional => async (req, res, next) => {
+  const bearer = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1]
+  const cookie = (req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith('handart_session='))
+  const token = bearer || cookie?.slice('handart_session='.length)
+  const deny = () => optional ? next() : res.status(401).json({ message: 'Please sign in again' })
+  if (!token) return deny()
+  let claims
+  try { claims = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] }) }
+  catch { return deny() }
+  const user = await User.findById(claims.id).select('role +tokenVersion').lean()
+  if (!user || (claims.version || 0) !== (user.tokenVersion || 0)) return deny()
+  req.user = { id: String(user._id), role: user.role }
+  next()
 }
+const protect = authenticate(false)
+const optionalAuth = authenticate(true)
 
-const artisanOnly = (req, res, next) => {
-  if (req.user.role !== 'artisan') {
-    return res.status(403).json({
-      message: 'Access denied — artisans only'
-    })
+const requireRole = (role, label) => (req, res, next) => {
+  if (req.user?.role !== role) {
+    return res.status(403).json({ message: `Access denied — ${label} only` })
   }
   next()
 }
 
-const buyerOnly = (req, res, next) => {
-  if (req.user.role !== 'buyer') {
-    return res.status(403).json({
-      message: 'Access denied — buyers only'
-    })
-  }
-  next()
-}
+const artisanOnly = requireRole('artisan', 'artisans')
+const buyerOnly = requireRole('buyer', 'buyers')
 
-module.exports = { protect, artisanOnly, sellerOnly: artisanOnly, buyerOnly }
+module.exports = { protect, optionalAuth, artisanOnly, sellerOnly: artisanOnly, buyerOnly }
