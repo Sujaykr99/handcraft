@@ -53,7 +53,10 @@ router.post('/create-order', protect, buyerOnly, async (req, res, next) => {
       if (!isId(id) || !Number.isInteger(qty) || qty < 1 || qty > 20) {
         return res.status(400).json({ message: 'Invalid product or quantity' })
       }
-      wanted.set(id, (wanted.get(id) || 0) + qty)
+      const normalizedId = id.toLowerCase()
+      const totalQuantity = (wanted.get(normalizedId) || 0) + qty
+      if (totalQuantity > 20) return res.status(400).json({ message: 'Maximum quantity per product is 20' })
+      wanted.set(normalizedId, totalQuantity)
     }
 
     const a = shippingAddress || {}
@@ -197,7 +200,7 @@ router.post('/webhook', async (req, res) => {
     }
     res.json({ received: true })
   } catch (error) {
-    console.error('Webhook error:', error)
+    console.error(JSON.stringify({ event: 'payment_webhook_failed', name: error.name }))
     res.status(500).end() // Razorpay will retry
   }
 })

@@ -1,10 +1,53 @@
 # HandArt production checklist
 
-Updated 26 November 2026. Scope: the existing HandArt storefront, buyer dashboard, artisan studio, Express API and MongoDB. A checked local test does not certify a deployed service.
+Updated 29 November 2026. Scope: the existing HandArt storefront, buyer dashboard, artisan studio, Express API and MongoDB. A checked local test does not certify a deployed service.
+
+## Agreed task order
+
+1. Rotate exposed credentials. User reports MongoDB password and JWT replacement; Cloudinary replacement verified through image upload and old key disabled. Render deployment succeeded after correcting MONGO_URI.
+2. Complete payment and webhook testing. Hosted success, browser-verification-blocked webhook confirmation and failed-payment checks passed. Stock expiry verification and remaining hosted retry/concurrency checks are pending.
+3. Add WhatsApp order notifications to the phone numbers supplied by buyers and the relevant artisans after confirmed payment. A HandArt business sender account is still needed; recipient phone numbers alone do not enable automated sending. Include recipient consent, durable jobs, retry handling and duplicate prevention. Share only each artisan's own order details. User's latest wording is interpreted as email confirmations for buyers only; confirm this before implementing email.
+4. Complete refunds, cancellations and payment-review reconciliation.
+5. Add password recovery, email verification and buyer transactional email.
+6. Configure monitoring, backups and reliability testing.
+7. Complete mobile, accessibility and buyer/artisan journey QA.
+8. Product feedback/reviews LAST: buyers rate and review products they purchased. The AI chatbot is cancelled; do not enable it.
+
+## Hosted evidence supplied by the user — 29 November 2026
+
+- [x] Successful image upload after credential rotation and successful Render deployment.
+- [x] Test order ending `3aa2cf96`: buyer sees confirmed/paid, artisan sees the matching single order, quantity 1, INR 500.
+- [x] Webhook-only test order ending `3aa2cf9d`: browser `/api/payments/verify` blocked (DevTools showed 1 affected), order still confirmed/paid.
+- [x] Failed test payment: buyer confirmed only the two successful orders remain confirmed. Request blocking disabled afterward.
+- [ ] Stock release: read-only database check at approximately 07:08 IST found stock 18, two paid holds and one unpaid reservation expiring at 07:13:39 IST. With initial stock 21, expected available stock after expiry is 19. The reservation was not overdue at this check. No stock was manually modified.
+
+## Payment test evidence — 29 November 2026
+
+- [x] Latest run: 12 local tests passed with zero skipped. Added checks for unexpired holds, paid stock never being released, repeated cleanup, multi-product rollback and duplicate late captures with stock available.
+- [x] Removed development-only nodemon in favour of `node --watch server.js` (Node 22/24). Full backend dependency audit now reports zero vulnerabilities; this resolves the three warnings from the supplied Render log when deployed.
+
+- [x] Ran `npm test` with an isolated local MongoDB replica set: 10 tests passed, zero failed or skipped. No store database or real payment gateway was used.
+- [x] Existing transaction tests cover competing reservations for the last item, duplicate capture, invalid capture/amount, repeated expiry and late capture with unavailable stock.
+- [x] New HTTP tests cover missing/forged/tampered webhook signatures, malformed signed JSON, capture event routing, failed-payment isolation, processing failure/retry, payment-review acknowledgement and forged browser verification. Capture is mocked in these HTTP tests; they do not certify Razorpay delivery.
+- [x] Fixed repeated product rows bypassing the per-product quantity cap; normalize ObjectId case before aggregating quantities. Regression tests passed.
+- [x] Webhook failure logs now omit raw error details.
+- [ ] Deploy the 29 November changes after review; these changes are currently local.
+- [ ] Complete the hosted test-mode checks below before marking payment testing complete or proceeding to WhatsApp implementation.
+
+### Hosted payment checks still required
+
+1. Replace exposed credentials in provider accounts and Render, revoke old credentials, then verify database access, login and image upload. Never paste secrets into chat or commit them.
+2. In Razorpay TEST mode, configure `https://handart-backend.onrender.com/api/payments/webhook` for `payment.captured` and `order.paid`. Its secret must match Render's `RAZORPAY_WEBHOOK_SECRET`. Verify test keys and payment capture settings. Do not enable live payments for these checks.
+3. Use an explicitly designated test product and buyer account. Complete checkout and compare Razorpay captured amount/order ID with the buyer order and artisan order. Verify stock decreases once.
+4. Test failed/dismissed checkout, browser callback loss, webhook redelivery, repeated Pay, changed price and competing buyers. Confirm no duplicate confirmed orders or negative stock. After a payment failure, retry may still succeed: do not release the reservation on the first failed attempt alone.
+5. For an expired reservation, verify stock returns once. For a late capture after stock sells out, verify `payment_review`; resolve the captured funds before enabling live payments.
+6. Record test order IDs, webhook response statuses and outcomes without recording credentials or buyer personal data.
+
+Provider reference: https://github.com/razorpay/markdown-docs/blob/master/webhooks/validate-test.md
 
 ## Release blockers
 
-- [ ] **Rotate released credentials.** Replace the MongoDB password, JWT signing key, Cloudinary secret and any payment keys included in published history. Update the host, invalidate old credentials and verify old credentials no longer work. The README was redacted and the local environment file was removed from the Git index. Historical copies still exist.
+- [x] **Rotate released credentials.** User reports MongoDB password/JWT replacement and old Cloudinary key disabled; new credentials work for deployment, login and upload. Historical copies remain in Git; do not restore or reuse them. Independent rejection checks for every old credential were not performed.
 - [ ] **Review and release the current working tree.** Include untracked application files and both package lockfiles. The prior frontend URL returned 404 and the deployed API behaved differently from this checkout. Deploy frontend and backend together to staging.
 - [ ] **Set staging origins.** Configure `API_ORIGIN` on the storefront at build time and `FRONTEND_URL` on the API with the exact browser origin. Use HTTPS, set `NODE_ENV=production`, and verify cookie login, logout, profile changes and uploads on the real domains.
 - [ ] **Verify MongoDB deployment.** Use a replica set capable of transactions. Confirm the unique checkout indexes exist, monitor the reservation expiry worker and test recovery after an API restart. Enable backups and perform a restore into a separate database.
@@ -25,8 +68,8 @@ Updated 26 November 2026. Scope: the existing HandArt storefront, buyer dashboar
 - [ ] Add multiple saved addresses if required. Checkout currently uses the single profile address.
 - [ ] Add durable cleanup of unused Cloudinary assets with ownership/reference checks. Avoid deleting images still needed in order history.
 - [ ] Measure catalog query performance at expected size; add dedicated search indexing if needed. Verify order and product pagination with more than 100 records.
-- [ ] Configure shared rate limiting if the API runs on multiple instances. Add provider spending limits before enabling AI responses.
-- [ ] Configure the optional model endpoint, model and API key for the shopping assistant, review privacy handling and evaluate answers against catalog data. Without a model provider the assistant searches the catalog.
+- [ ] Configure shared rate limiting if the API runs on multiple instances.
+- [ ] FINAL TASK: verified-purchase product ratings and feedback, with ownership checks, input limits, duplicate prevention and moderation/reporting design. AI chatbot removed from scope at the user's request.
 - [ ] Confirm rights to publish the reference artwork and product photography. Review the storefront navigation, product metadata, accessibility and dashboard design on staging.
 - [ ] Automate release checks in CI, including an isolated MongoDB replica set, browser smoke tests and dependency audits.
 
@@ -42,7 +85,7 @@ Updated 26 November 2026. Scope: the existing HandArt storefront, buyer dashboar
 
 ## Latest reliability changes
 
-- [x] Temporarily hide the unfinished chatbot until the final task.
+- [x] Keep the unfinished chatbot disabled; it is no longer in scope.
 - [x] Bound database selection time and connection pool, handle outages with HTTP 503, and drain requests on shutdown.
 - [x] Avoid treating an unavailable session service as a signed-out user on protected pages.
 - [x] Redact unexpected request error logs.
