@@ -5,8 +5,8 @@ Updated 29 November 2026. Scope: the existing HandArt storefront, buyer dashboar
 ## Agreed task order
 
 1. Rotate exposed credentials. User reports MongoDB password and JWT replacement; Cloudinary replacement verified through image upload and old key disabled. Render deployment succeeded after correcting MONGO_URI.
-2. Complete payment and webhook testing. Hosted success, browser-verification-blocked webhook confirmation and failed-payment checks passed. Stock expiry verification and remaining hosted retry/concurrency checks are pending.
-3. Add WhatsApp order notifications to the phone numbers supplied by buyers and the relevant artisans after confirmed payment. A HandArt business sender account is still needed; recipient phone numbers alone do not enable automated sending. Include recipient consent, durable jobs, retry handling and duplicate prevention. Share only each artisan's own order details. User's latest wording is interpreted as email confirmations for buyers only; confirm this before implementing email.
+2. Payment testing: hosted success, browser-verification-blocked webhook confirmation, failed-payment and stock-expiry checks passed. Local concurrency/duplicate/late-capture tests passed. Remaining hosted stress/retry scenarios belong to the pre-live release checks below; keep Razorpay in Test Mode.
+3. Set up automatic order EMAILS to both buyers and artisans using Brevo. WhatsApp is deferred until more than 10 users and an explicit decision to activate it. Do not enable WhatsApp automatically at that threshold.
 4. Complete refunds, cancellations and payment-review reconciliation.
 5. Add password recovery, email verification and buyer transactional email.
 6. Configure monitoring, backups and reliability testing.
@@ -19,7 +19,20 @@ Updated 29 November 2026. Scope: the existing HandArt storefront, buyer dashboar
 - [x] Test order ending `3aa2cf96`: buyer sees confirmed/paid, artisan sees the matching single order, quantity 1, INR 500.
 - [x] Webhook-only test order ending `3aa2cf9d`: browser `/api/payments/verify` blocked (DevTools showed 1 affected), order still confirmed/paid.
 - [x] Failed test payment: buyer confirmed only the two successful orders remain confirmed. Request blocking disabled afterward.
-- [ ] Stock release: read-only database check at approximately 07:08 IST found stock 18, two paid holds and one unpaid reservation expiring at 07:13:39 IST. With initial stock 21, expected available stock after expiry is 19. The reservation was not overdue at this check. No stock was manually modified.
+- [x] Stock release: read-only database check at approximately 07:14 IST confirmed stock 19, two paid holds and one expired unpaid reservation. Initial stock 21 minus two paid units equals 19. The server released the hold automatically; no stock was manually modified.
+- [x] Read-only Razorpay Test API reconciliation: two gateway orders paid INR 500 each, matching local totals; failed checkout gateway order attempted with zero paid.
+
+## Order email setup — in progress
+
+- [x] Implemented buyer confirmation and artisan order emails, with one pair per artisan order and only that artisan's items/delivery details.
+- [x] Durable jobs recorded in the same transaction as payment confirmation; unique order/audience index prevents duplicate callback jobs.
+- [x] Background worker with leases, retries, provider idempotency keys and review status for old uncertain deliveries. Email-provider failures do not call the provider from checkout.
+- [x] Disabled by default; no historic order backfill and no real emails sent during testing.
+- [x] Local suite: 21 tests passed, including concurrent workers, callback deduplication, seller isolation, HTML escaping, failed sends, expiry of safe retries and transaction rollback.
+- [ ] Brevo account/sender verification and API key setup. User is creating the account.
+- [ ] Deploy and enable only after configuring sender settings; perform a NEW test purchase with real controlled buyer/artisan inboxes and check both provider logs and inboxes.
+- [ ] Verify bounce/delivery outcomes in Brevo. Database status `accepted` means the provider accepted the email, not that the inbox received it.
+- Setup instructions: `backend/EMAIL-SETUP.md`.
 
 ## Payment test evidence — 29 November 2026
 
@@ -31,8 +44,8 @@ Updated 29 November 2026. Scope: the existing HandArt storefront, buyer dashboar
 - [x] New HTTP tests cover missing/forged/tampered webhook signatures, malformed signed JSON, capture event routing, failed-payment isolation, processing failure/retry, payment-review acknowledgement and forged browser verification. Capture is mocked in these HTTP tests; they do not certify Razorpay delivery.
 - [x] Fixed repeated product rows bypassing the per-product quantity cap; normalize ObjectId case before aggregating quantities. Regression tests passed.
 - [x] Webhook failure logs now omit raw error details.
-- [ ] Deploy the 29 November changes after review; these changes are currently local.
-- [ ] Complete the hosted test-mode checks below before marking payment testing complete or proceeding to WhatsApp implementation.
+- [x] Changes committed as `aa02e31`, review-branch GitHub workflow 46212265203 passed, then fast-forwarded/pushed to main. Vercel reports success and backend health is 200. Render's exact deployed commit was not independently inspected.
+- [x] Basic hosted test-mode flow verified sufficiently to proceed with WhatsApp implementation. Full pre-live scenarios below remain required before real-money launch.
 
 ### Hosted payment checks still required
 
@@ -90,7 +103,7 @@ Provider reference: https://github.com/razorpay/markdown-docs/blob/master/webhoo
 - [x] Avoid treating an unavailable session service as a signed-out user on protected pages.
 - [x] Redact unexpected request error logs.
 
-- [x] Added GitHub Actions checks for build, JSX lint, isolated replica-set checkout tests and runtime dependency audits. Workflow execution on GitHub remains pending.
+- [x] GitHub Actions checks for build, JSX lint, isolated replica-set checkout tests and runtime dependency audits passed on review branch (run 46212265203).
 - [x] Backend and frontend runtime dependency audits report zero vulnerabilities on 27 November 2026.
 
 ## Confirmed deployment targets

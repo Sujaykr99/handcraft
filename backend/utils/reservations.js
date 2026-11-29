@@ -2,6 +2,7 @@ const mongoose = require('mongoose')
 const Checkout = require('../models/Checkout')
 const Product = require('../models/Product')
 const Order = require('../models/Order')
+const { queueOrderEmails } = require('./orderEmails')
 
 const conflict = message => Object.assign(new Error(message), { status: 409 })
 
@@ -55,6 +56,7 @@ async function recordCapture(payment) {
       { $set: { status: confirm ? 'confirmed' : 'payment_review', paymentStatus: 'paid',
         razorpayPaymentId: payment.id, paidAt: new Date() } }, { session })
     if (checkout) { checkout.state = confirm ? 'paid' : 'review'; await checkout.save({ session }) }
+    if (confirm) await queueOrderEmails(pending, session)
     return confirm
   })
 }
