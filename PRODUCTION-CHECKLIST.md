@@ -120,6 +120,12 @@ Provider reference: https://github.com/razorpay/markdown-docs/blob/master/webhoo
 
 ## Latest reliability changes
 
+- [x] Added bounded MongoDB readiness probes shared across concurrent health requests, no-store responses, shutdown draining and process-only liveness.
+- [x] Added request IDs and redacted slow/error logs, plus `npm run ops:status` for read-only operational counts.
+- [x] Read-only hosted audit on 30 November: zero payment-review orders, overdue reservations, failed/review or overdue mail/refund jobs, and negative-stock products.
+- [ ] Configure Render `/health`, external outage alerts and test notification delivery. See `backend/OPERATIONS.md`.
+- [ ] M0 backup subscription or manual backup tooling, protected storage, maintenance window and isolated restore test. No paid backup feature enabled and no production archive created.
+
 - [x] Keep the unfinished chatbot disabled; it is no longer in scope.
 - [x] Bound database selection time and connection pool, handle outages with HTTP 503, and drain requests on shutdown.
 - [x] Avoid treating an unavailable session service as a signed-out user on protected pages.

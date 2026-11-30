@@ -20,6 +20,10 @@ const allowedOrigins = [
 ]
 
 app.use(helmet())
+app.use(require('./utils/requestLogging').requestLogging())
+const health = require('./utils/health').createHealthCheck(require('mongoose').connection)
+app.get(['/health','/api/health'], health.handler)
+app.get('/live', (req,res) => res.set('Cache-Control','no-store').json({ok:true}))
 app.use(
   cors({
     origin(origin, callback) {
@@ -59,7 +63,6 @@ app.use('/api/bag', require('./routes/bag'))
 app.use('/api/users', require('./routes/users'))
 
 app.get('/', (req, res) => res.json({ message: 'Craft Store API is running' }))
-app.get(['/health', '/api/health'], (req, res) => res.status(require('mongoose').connection.readyState === 1 ? 200 : 503).json({ ok: require('mongoose').connection.readyState === 1 })) // ping this to keep Render awake
 
 app.use((req, res) => res.status(404).json({ message: 'Route not found' }))
 
@@ -76,8 +79,7 @@ app.use((err, req, res, next) => {
   if (err.message === 'Not allowed by CORS') return res.status(403).json({ message: 'Origin not allowed' })
   if (err.status && err.status < 500) return res.status(err.status).json({ message: err.message })
 
-  console.error(JSON.stringify({ event: 'request_failed', name: err.name, method: req.method, path: req.path }))
-  res.status(500).json({ message: 'Something went wrong on the server' })
+  res.status(500).json({ message: 'Something went wrong on the server', requestId: req.requestId })
 })
 
 const PORT = process.env.PORT || 5000
@@ -99,10 +101,13 @@ connectDB().then(async () => {
     catch (error) { console.error('Reservation expiry failed', error.name) }
     finally { running = false }
   }
-  setInterval(sweep, 30000).unref()
+  const sweepTimer = setInterval(sweep, 30000)
+  sweepTimer.unref()
   sweep()
   const server = app.listen(PORT, () => console.log(`Server running on port ${PORT}`))
   const shutdown = () => {
+    health.drain()
+    clearInterval(sweepTimer)
     stopEmailWorker()
     stopRefundWorker()
     server.close(async () => { await require('mongoose').disconnect(); process.exit(0) })

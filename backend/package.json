@@ -19,6 +19,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test test/*.test.js",
+    "ops:status": "node scripts/ops-status.js",
     "dev": "node --watch server.js"
   },
   "keywords": [],
