@@ -84,6 +84,8 @@ const PORT = process.env.PORT || 5000
 connectDB().then(async () => {
   await require('./models/Checkout').init()
   await require('./models/EmailJob').init()
+  await require('./models/Refund').init()
+  const stopRefundWorker = require('./utils/refunds').startRefundWorker()
   const { startEmailWorker, emailReady } = require('./utils/emailWorker')
   if (process.env.ORDER_EMAILS_ENABLED === 'true' && !emailReady())
     console.error('Order emails paused: configure BREVO_API_KEY and EMAIL_FROM_ADDRESS')
@@ -102,6 +104,7 @@ connectDB().then(async () => {
   const server = app.listen(PORT, () => console.log(`Server running on port ${PORT}`))
   const shutdown = () => {
     stopEmailWorker()
+    stopRefundWorker()
     server.close(async () => { await require('mongoose').disconnect(); process.exit(0) })
     setTimeout(() => process.exit(1), 10000).unref()
   }

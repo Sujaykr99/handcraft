@@ -7,7 +7,7 @@ Updated 29 November 2026. Scope: the existing HandArt storefront, buyer dashboar
 1. Rotate exposed credentials. User reports MongoDB password and JWT replacement; Cloudinary replacement verified through image upload and old key disabled. Render deployment succeeded after correcting MONGO_URI.
 2. Payment testing: hosted success, browser-verification-blocked webhook confirmation, failed-payment and stock-expiry checks passed. Local concurrency/duplicate/late-capture tests passed. Remaining hosted stress/retry scenarios belong to the pre-live release checks below; keep Razorpay in Test Mode.
 3. Set up automatic order EMAILS to both buyers and artisans using Brevo. WhatsApp is deferred until more than 10 users and an explicit decision to activate it. Do not enable WhatsApp automatically at that threshold.
-4. Complete refunds, cancellations and payment-review reconciliation.
+4. Artisan-only pre-shipping cancellation/refunds: implementation in progress, test-mode rollout next. Buyer cancellation is not allowed (user decision).
 5. Add password recovery, email verification and buyer transactional email.
 6. Configure monitoring, backups and reliability testing.
 7. Complete mobile, accessibility and buyer/artisan journey QA.
@@ -29,10 +29,22 @@ Updated 29 November 2026. Scope: the existing HandArt storefront, buyer dashboar
 - [x] Background worker with leases, retries, provider idempotency keys and review status for old uncertain deliveries. Email-provider failures do not call the provider from checkout.
 - [x] Disabled by default; no historic order backfill and no real emails sent during testing.
 - [x] Local suite: 21 tests passed, including concurrent workers, callback deduplication, seller isolation, HTML escaping, failed sends, expiry of safe retries and transaction rollback.
-- [ ] Brevo account/sender verification and API key setup. User is creating the account.
-- [ ] Deploy and enable only after configuring sender settings; perform a NEW test purchase with real controlled buyer/artisan inboxes and check both provider logs and inboxes.
+- [x] Brevo account, sender verification and restricted transactional API key configured by user.
+- [x] Email code deployed as 94ff8c9, enabled by user; buyer and artisan both received order emails in spam. Inbox placement still needs domain authentication and delivery monitoring.
 - [ ] Verify bounce/delivery outcomes in Brevo. Database status `accepted` means the provider accepted the email, not that the inbox received it.
 - Setup instructions: `backend/EMAIL-SETUP.md`.
+
+## Refund implementation — 29 November 2026
+
+- [x] Owning artisan only; confirmed/processing and payment-review orders eligible. Buyers and other sellers rejected; shipped/delivered orders rejected.
+- [x] Durable one-refund-per-order request, exact server-calculated artisan amount in paise, Razorpay idempotency key and reconciliation before retries.
+- [x] Pending/processed/failed refund webhook handling plus background polling. Stock returned only once on processed refunds; payment-review refunds do not create stock.
+- [x] Buyer refund status, artisan reason/confirmation form and refund-status refresh. Cancelled orders cannot ship and are excluded from revenue/earnings.
+- [x] Refund-processed emails to buyer/artisan use separate durable jobs from order confirmations.
+- [x] Local suite: 29 tests pass, including permission checks, cancellation/shipping races, multi-artisan isolation, idempotency, reordered events, stock safety and Test Mode gating.
+- [ ] Deploy, enable `REFUNDS_ENABLED=true` with test keys, add refund webhook events and run a hosted test refund. No real/test gateway refund was issued during local tests.
+- [ ] Live refunds remain disabled pending business/operations review. Admin review UI, after-shipping returns and item-level partial refunds remain separate follow-up work.
+- Setup/operations: `backend/REFUND-SETUP.md`.
 
 ## Payment test evidence — 29 November 2026
 

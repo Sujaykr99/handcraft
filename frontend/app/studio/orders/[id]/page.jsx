@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
 import Button from "@/components/ui/Button";
+import ArtisanCancellation from "@/components/ArtisanCancellation";
 
 const C = {
   serif: "'Newsreader', Georgia, serif",
@@ -38,6 +39,7 @@ const statusConfig = {
   shipped: { label: "Shipped", color: "#1e4d8c", bg: "rgba(30,77,140,0.1)", next: "delivered" },
   delivered: { label: "Delivered", color: "#5a7a4a", bg: "rgba(90,122,74,0.1)", next: null },
   cancelled: { label: "Cancelled", color: "#9f402d", bg: "rgba(159,64,45,0.1)", next: null },
+  payment_review: { label: "Payment needs review", color: "#9f402d", bg: "rgba(159,64,45,0.1)", next: null },
 };
 
 const statusOrder = ["pending", "confirmed", "processing", "shipped", "delivered"];
@@ -155,9 +157,10 @@ export default function StudioOrderDetailPage() {
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 420px", gap: "3rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))", gap: "2rem" }}>
           {/* Main Content */}
           <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
+            <ArtisanCancellation order={order} onUpdate={setOrder}/>
             {/* Order Items */}
             <div style={{ background: cardBg, borderRadius: "1.25rem", padding: "2rem", border: `1px solid ${borderColor}` }}>
               <h2 style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "1.5rem", fontWeight: 400, color: text, marginBottom: "1.5rem", paddingBottom: "1rem", borderBottom: `1px solid ${borderColor}` }}>
@@ -190,7 +193,6 @@ export default function StudioOrderDetailPage() {
                     </div>
                     <div style={{ textAlign: "right" }}>
                       <p style={{ fontFamily: C.sans, fontSize: "1.1rem", fontWeight: 700, color: text }}>₹{(item.price * item.quantity).toLocaleString()}</p>
-                      <p style={{ fontFamily: C.sans, fontSize: "0.75rem", color: muted }}>Your earnings: ₹{(item.price * item.quantity * 0.9).toLocaleString()}</p>
                     </div>
                   </div>
                 ))}
@@ -286,7 +288,7 @@ export default function StudioOrderDetailPage() {
                 <div>
                   <p style={{ fontFamily: C.sans, fontSize: "0.7rem", letterSpacing: "0.1em", textTransform: "uppercase", color: C.primary, marginBottom: "0.35rem" }}>Payment Status</p>
                   <p style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "1rem", color: order.paymentStatus === "paid" ? "#5a7a4a" : order.paymentStatus === "pending" ? "#b8860b" : C.primary }}>
-                    {order.paymentStatus === "paid" ? "Paid" : order.paymentStatus === "pending" ? "Pending" : "Failed"}
+                    {order.paymentStatus === "paid" ? "Paid" : order.paymentStatus === "refunded" ? "Refunded" : order.paymentStatus === "pending" ? "Pending" : "Failed"}
                   </p>
                 </div>
               </div>
@@ -306,12 +308,12 @@ export default function StudioOrderDetailPage() {
                   <span style={{ fontFamily: C.sans, fontSize: "0.9rem", fontWeight: 600, color: text }}>₹{order.subtotal.toLocaleString()}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ fontFamily: C.sans, fontSize: "0.9rem", color: muted }}>Platform Fee (10%)</span>
-                  <span style={{ fontFamily: C.sans, fontSize: "0.9rem", fontWeight: 600, color: C.primary }}>−₹{Math.round(order.subtotal * 0.1).toLocaleString()}</span>
+                  <span style={{ fontFamily: C.sans, fontSize: "0.9rem", color: muted }}>Platform Fee</span>
+                  <span style={{ fontFamily: C.sans, fontSize: "0.9rem", fontWeight: 600, color: C.primary }}>−₹{Number(order.status === 'cancelled' ? 0 : order.commission || 0).toLocaleString()}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", paddingTop: "0.5rem", borderTop: `1px solid ${borderColor}` }}>
                   <span style={{ fontFamily: C.sans, fontSize: "1rem", fontWeight: 600, color: text }}>Your Earnings</span>
-                  <span style={{ fontFamily: C.sans, fontSize: "1.25rem", fontWeight: 700, color: text }}>₹{Math.round(order.subtotal * 0.9).toLocaleString()}</span>
+                  <span style={{ fontFamily: C.sans, fontSize: "1.25rem", fontWeight: 700, color: text }}>₹{Number(['cancelled','payment_review'].includes(order.status) ? 0 : order.sellerEarning || 0).toLocaleString()}</span>
                 </div>
               </div>
 

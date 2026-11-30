@@ -7,6 +7,7 @@ import { apiRequest } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
 import Button from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import RefundNotice from "@/components/RefundNotice";
 
 const C = {
   serif: "'Newsreader', Georgia, serif",
@@ -256,6 +257,7 @@ export default function MyAccountPage() {
                   <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}><div><strong style={{ color: text }}>Order #{order._id?.slice(-8)}</strong><p style={{ color: muted, margin: "0.35rem 0" }}>{new Date(order.createdAt).toLocaleDateString("en-IN")} · {order.status} · Payment {order.paymentStatus}</p></div><strong style={{ color: text }}>₹{Number(order.total || 0).toLocaleString("en-IN")}</strong></div>
                   {(order.items || []).map((item, index) => <div key={`${order._id}-${index}`} style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginTop: "0.75rem", color: text }}>{item.image && <img src={item.image} alt="" style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover" }} />}<span>{item.title} · Qty {item.quantity} · ₹{item.price}</span></div>)}
                   <p style={{ color: muted, marginBottom: 0 }}>Ship to: {order.shippingAddress?.city || "Address unavailable"}</p>
+                  <RefundNotice order={order}/>
                 </article>
               ))}
           {(hasNext || orderPage > 1) && <nav aria-label="Order pages" style={{display:"flex",gap:"1rem",alignItems:"center"}}>

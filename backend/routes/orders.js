@@ -3,6 +3,7 @@ const router = express.Router()
 const Order = require('../models/Order')
 const { protect, sellerOnly, buyerOnly } = require('../middleware/auth')
 const { isId, isStr } = require('../utils/helpers')
+const { requestCancellation, refundsReady } = require('../utils/refunds')
 
 // Orders are CREATED by POST /api/payments/create-order.
 // Unpaid ("pending") orders are hidden from both buyer and seller lists.
@@ -28,7 +29,7 @@ const shape = (o) => {
 }
 
 const listOrders = kind => async (req, res) => {
-  const filters = { [kind]: req.user.id, status: { $nin: kind === 'seller' ? ['pending', 'payment_review'] : ['pending'] } }
+  const filters = { [kind]: req.user.id, status: { $ne: 'pending' } }
   const paginated = req.query.page !== undefined
   const page = Math.max(1, parseInt(req.query.page, 10) || 1)
   const limit = paginated ? 20 : 100
@@ -41,6 +42,15 @@ router.get('/my', protect, buyerOnly, listOrders('buyer'))
 const sellerOrders = listOrders('seller')
 router.get('/seller', protect, sellerOnly, sellerOrders)
 router.get('/artisan', protect, sellerOnly, sellerOrders) // the studio pages call this name
+
+router.post('/:id/cancel', protect, sellerOnly, async (req,res,next)=>{
+  try {
+    if(!isId(req.params.id)) return res.status(404).json({message:'Order not found'})
+    if(!refundsReady()) return res.status(503).json({message:'Cancellation refunds are not enabled. Please contact support.'})
+    const order=await requestCancellation(req.params.id,req.user,req.body.reason)
+    res.json(shape(order.toObject()))
+  } catch(error) {next(error)}
+})
 
 router.put('/:id/status', protect, sellerOnly, async (req, res, next) => {
   try {

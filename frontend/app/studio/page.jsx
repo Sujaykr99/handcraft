@@ -285,7 +285,7 @@ export default function StudioDashboardPage() {
           activeProducts: products.filter(p => p.stock > 0).length,
           totalOrders: orders.length,
           pendingOrders: orders.filter(o => ["pending", "confirmed", "processing"].includes(o.status)).length,
-          revenue: orders.filter(o => o.paymentStatus === "paid").reduce((sum, o) => sum + o.total, 0),
+          revenue: orders.filter(o => o.paymentStatus === "paid" && !['cancelled','payment_review'].includes(o.status)).reduce((sum, o) => sum + o.total, 0),
         });
         setRecentOrders(orders.slice(0, 5));
         setRecentProducts(products.slice(0, 4));

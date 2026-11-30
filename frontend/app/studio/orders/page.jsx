@@ -38,9 +38,10 @@ const statusConfig = {
   shipped: { label: "Shipped", color: "#1e4d8c", bg: "rgba(30,77,140,0.1)", next: "delivered" },
   delivered: { label: "Delivered", color: "#5a7a4a", bg: "rgba(90,122,74,0.1)", next: null },
   cancelled: { label: "Cancelled", color: "#9f402d", bg: "rgba(159,64,45,0.1)", next: null },
+  payment_review: { label: "Payment needs review", color: "#9f402d", bg: "rgba(159,64,45,0.1)", next: null },
 };
 
-const statusOrder = ["pending", "confirmed", "processing", "shipped", "delivered"];
+const statusOrder = ["confirmed", "processing", "shipped", "delivered", "cancelled", "payment_review"];
 
 export default function StudioOrdersPage() {
   const { user, authReady, darkMode, showToast } = useApp();
@@ -177,9 +178,9 @@ export default function StudioOrdersPage() {
             </p>
           </div>
         ) : (
-          <div style={{ background: cardBg, borderRadius: "1.25rem", border: `1px solid ${borderColor}`, overflow: "hidden" }}>
+          <div style={{ background: cardBg, borderRadius: "1.25rem", border: `1px solid ${borderColor}`, overflowX: "auto" }}>
             {/* Table Header */}
-            <div style={{ display: "grid", gridTemplateColumns: "80px 1fr 140px 140px 160px 180px", gap: "1rem", padding: "1rem 1.5rem", background: dm ? "#211c16" : C.surfaceLow, borderBottom: `1px solid ${borderColor}`, fontFamily: C.sans, fontSize: "0.7rem", letterSpacing: "0.1em", textTransform: "uppercase", color: C.primary, fontWeight: 600 }}>
+            <div style={{ display: "grid", minWidth: "1050px", gridTemplateColumns: "80px minmax(200px, 1fr) 70px 110px 180px 180px", gap: "1rem", padding: "1rem 1.5rem", background: dm ? "#211c16" : C.surfaceLow, borderBottom: `1px solid ${borderColor}`, fontFamily: C.sans, fontSize: "0.7rem", letterSpacing: "0.1em", textTransform: "uppercase", color: C.primary, fontWeight: 600 }}>
               <span>Image</span>
               <span>Product / Customer</span>
               <span>Qty</span>
@@ -194,7 +195,8 @@ export default function StudioOrdersPage() {
                 key={order._id}
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "80px 1fr 140px 140px 160px 180px",
+                  minWidth: "1050px",
+                  gridTemplateColumns: "80px minmax(200px, 1fr) 70px 110px 180px 180px",
                   gap: "1rem",
                   padding: "1.25rem 1.5rem",
                   alignItems: "center",
@@ -240,7 +242,7 @@ export default function StudioOrdersPage() {
                   <select
                     value={order.status}
                     onChange={(e) => handleStatusUpdate(order._id, e.target.value)}
-                    disabled={updatingId === order._id || order.status === "delivered" || order.status === "cancelled"}
+                    disabled={updatingId === order._id || !statusConfig[order.status]?.next}
                     style={{
                       background: statusConfig[order.status].bg,
                       color: statusConfig[order.status].color,
@@ -259,7 +261,7 @@ export default function StudioOrdersPage() {
                       paddingRight: "2rem",
                     }}
                   >
-                    {statusOrder.map(s => (
+                    {[order.status, statusConfig[order.status]?.next].filter(Boolean).map(s => (
                       <option key={s} value={s} style={{ background: cardBg, color: text }}>
                         {statusConfig[s].label}
                       </option>

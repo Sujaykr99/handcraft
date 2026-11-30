@@ -26,6 +26,7 @@ const safeEqual = (a, b) => {
 const mongoose = require('mongoose')
 const Checkout = require('../models/Checkout')
 const { reserve, recordCapture, conflict } = require('../utils/reservations')
+const { recordRefund } = require('../utils/refunds')
 
 function present(checkout, res) {
   if (checkout.state !== 'reserved' || checkout.expiresAt <= new Date()) throw conflict('Checkout has ended. Review your orders before starting again.')
@@ -197,6 +198,10 @@ router.post('/webhook', async (req, res) => {
     if (event.event === 'payment.captured' || event.event === 'order.paid') {
       const payment = event.payload?.payment?.entity
       if (payment?.order_id) await recordCapture(payment)
+    }
+    if (['refund.created','refund.processed','refund.failed'].includes(event.event)) {
+      const refund=event.payload?.refund?.entity
+      if(refund) await recordRefund(refund)
     }
     res.json({ received: true })
   } catch (error) {

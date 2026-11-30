@@ -27,7 +27,11 @@ const orderSchema = new mongoose.Schema({
     enum: ['pending', 'paid', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'payment_review'],
     default: 'pending'
   },
-  paymentStatus: { type: String, enum: ['pending', 'paid', 'failed'], default: 'pending' },
+  paymentStatus: { type: String, enum: ['pending', 'paid', 'failed', 'refunded'], default: 'pending' },
+  refundStatus: { type: String, enum: ['none','queued','pending','processed','failed','review'], default: 'none' },
+  refundedAmount: { type: Number, default: 0 }, // rupees, original order amounts retained for audit
+  cancelledAt: Date,
+  cancellationReason: String,
   razorpayOrderId: { type: String, default: '', index: true },
   razorpayPaymentId: { type: String, default: '' },
   paidAt: Date,

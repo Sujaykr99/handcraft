@@ -39,7 +39,7 @@ async function recordCapture(payment) {
     const checkout = await Checkout.findOne({ gatewayOrder: payment.order_id }).session(session)
     if (checkout?.state === 'review') return false
     const pending = orders.filter(o => o.status === 'pending')
-    if (!pending.length) return orders.every(o => o.paymentStatus === 'paid' && o.razorpayPaymentId === payment.id)
+    if (!pending.length) return orders.every(o => ['paid','refunded'].includes(o.paymentStatus) && o.razorpayPaymentId === payment.id)
     // Late captures and older checkouts without reservations need stock again.
     let confirm = true
     if (checkout?.state !== 'reserved') {
