@@ -7,7 +7,7 @@ import { useApp } from "@/context/AppContext";
 // Guests can browse Home, Story, Collection, Product details, Cart, Wishlist, Artisans, Login, and Signup.
 // Checkout and My Account require authentication.
 // Artisans manage their own Studio (/studio, /studio/products, /studio/orders, /studio/profile).
-const PUBLIC_PREFIXES = ["/", "/our-story", "/products", "/artisans", "/login", "/signup"];
+const PUBLIC_PREFIXES = ["/", "/our-story", "/products", "/artisans", "/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"];
 const BUYER_FLOWS = ["/products", "/cart", "/checkout", "/wishlist", "/my-account"];
 
 const matchesPrefix = (path, list) => list.some((p) => p === "/" ? path === "/" : path === p || path.startsWith(p + "/"));

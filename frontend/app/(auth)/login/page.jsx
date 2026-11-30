@@ -147,6 +147,7 @@ export default function LoginPage() {
               {loading ? "Signing in..." : "Sign In"}
             </Button>
           </form>
+          <p style={{ marginTop: "1rem", textAlign: "center" }}><Link href="/forgot-password">Forgot your password?</Link></p>
         </div>
         <p style={{ textAlign: "center", fontFamily: C.sans, fontSize: "0.82rem", color: muted, marginTop: "1.5rem" }}>
           Don't have an account?{" "}

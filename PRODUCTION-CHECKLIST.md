@@ -1,13 +1,13 @@
 # HandArt production checklist
 
-Updated 29 November 2026. Scope: the existing HandArt storefront, buyer dashboard, artisan studio, Express API and MongoDB. A checked local test does not certify a deployed service.
+Updated 30 November 2026. Scope: the existing HandArt storefront, buyer dashboard, artisan studio, Express API and MongoDB. A checked local test does not certify a deployed service.
 
 ## Agreed task order
 
 1. Rotate exposed credentials. User reports MongoDB password and JWT replacement; Cloudinary replacement verified through image upload and old key disabled. Render deployment succeeded after correcting MONGO_URI.
 2. Payment testing: hosted success, browser-verification-blocked webhook confirmation, failed-payment and stock-expiry checks passed. Local concurrency/duplicate/late-capture tests passed. Remaining hosted stress/retry scenarios belong to the pre-live release checks below; keep Razorpay in Test Mode.
 3. Set up automatic order EMAILS to both buyers and artisans using Brevo. WhatsApp is deferred until more than 10 users and an explicit decision to activate it. Do not enable WhatsApp automatically at that threshold.
-4. Artisan-only pre-shipping cancellation/refunds: implementation in progress, test-mode rollout next. Buyer cancellation is not allowed (user decision).
+4. Artisan-only pre-shipping cancellation/refunds: deployed; hosted test completed. Buyer cancellation is not allowed (user decision).
 5. Add password recovery, email verification and buyer transactional email.
 6. Configure monitoring, backups and reliability testing.
 7. Complete mobile, accessibility and buyer/artisan journey QA.
@@ -23,6 +23,16 @@ Updated 29 November 2026. Scope: the existing HandArt storefront, buyer dashboar
 - [x] Read-only Razorpay Test API reconciliation: two gateway orders paid INR 500 each, matching local totals; failed checkout gateway order attempted with zero paid.
 
 ## Order email setup — in progress
+
+## Account recovery — 30 November 2026
+
+- [x] Forgot/reset password pages and buyer/artisan email-verification controls implemented with existing Brevo configuration.
+- [x] Thirty-minute hashed single-use tokens, atomic consumption, generic recovery responses, IP and per-account throttles, and session revocation after reset.
+- [x] Existing suite passed (35 tests before the additional HTTP check); all 7 focused recovery tests passed including expired/reused links, concurrent consumption, provider failure, hidden hashes and revoked-session HTTP rejection. Frontend lint/build passed.
+- [ ] Hosted reset email, sign-in with new password and verification email tested by user for both roles. Verification remains optional; existing users are not blocked.
+- Operations and delivery limitations: `backend/ACCOUNT-RECOVERY.md`.
+
+## Order email evidence
 
 - [x] Implemented buyer confirmation and artisan order emails, with one pair per artisan order and only that artisan's items/delivery details.
 - [x] Durable jobs recorded in the same transaction as payment confirmation; unique order/audience index prevents duplicate callback jobs.
@@ -42,7 +52,7 @@ Updated 29 November 2026. Scope: the existing HandArt storefront, buyer dashboar
 - [x] Buyer refund status, artisan reason/confirmation form and refund-status refresh. Cancelled orders cannot ship and are excluded from revenue/earnings.
 - [x] Refund-processed emails to buyer/artisan use separate durable jobs from order confirmations.
 - [x] Local suite: 29 tests pass, including permission checks, cancellation/shipping races, multi-artisan isolation, idempotency, reordered events, stock safety and Test Mode gating.
-- [ ] Deploy, enable `REFUNDS_ENABLED=true` with test keys, add refund webhook events and run a hosted test refund. No real/test gateway refund was issued during local tests.
+- [x] Deployed 70f6331; user enabled refunds and added webhook events. Hosted test order ending 751b615c: buyer/artisan show INR 600 refunded. User confirmed stock returned by one and both refund emails arrived (30 November). No gateway refund was issued during local tests.
 - [ ] Live refunds remain disabled pending business/operations review. Admin review UI, after-shipping returns and item-level partial refunds remain separate follow-up work.
 - Setup/operations: `backend/REFUND-SETUP.md`.
 

@@ -5,6 +5,34 @@ const jwt = require('jsonwebtoken')
 const User = require('../models/User')
 const { protect } = require('../middleware/auth')
 const { isStr } = require('../utils/helpers')
+const { issueLink, resetPassword, verifyEmail } = require('../utils/accountRecovery')
+const rateLimit = require('express-rate-limit')
+const recoveryLimit = rateLimit({windowMs:15*60000,limit:10,standardHeaders:true,legacyHeaders:false,message:{message:'Too many attempts. Try again in 15 minutes.'}})
+
+router.post('/forgot-password', recoveryLimit, (req,res) => {
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
+  res.json({message:'If this email is registered, a reset link will arrive shortly. Check spam too. You can request another link after one minute.'})
+  if (email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    issueLink(email,'reset').catch(() => console.error('Account email could not be sent'))
+})
+router.post('/reset-password', recoveryLimit, async (req,res,next) => {
+  try {
+    await resetPassword(req.body?.token,req.body?.password)
+    res.clearCookie('handart_session',{path:'/api'}).json({message:'Password reset. Please sign in with your new password.'})
+  } catch(error) { next(error) }
+})
+router.post('/request-verification', recoveryLimit, protect, async (req,res,next) => {
+  try {
+    const user = await User.findById(req.user.id).select('email emailVerifiedAt')
+    if (user.emailVerifiedAt) return res.json({message:'Your email is already verified.'})
+    res.json({message:'A verification link will arrive shortly. Check spam too. You can request another link after one minute.'})
+    issueLink(user.email,'verify').catch(() => console.error('Account email could not be sent'))
+  } catch(error) { next(error) }
+})
+router.post('/verify-email', recoveryLimit, async (req,res,next) => {
+  try { await verifyEmail(req.body?.token); res.json({message:'Email verified. You can return to your account.'}) }
+  catch(error) { next(error) }
+})
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -20,6 +48,7 @@ const sendAuth = (res, user, status = 200) =>
     _id: user._id,
     name: user.name,
     email: user.email,
+    emailVerifiedAt: user.emailVerifiedAt,
     role: user.role,
     redirectTo: user.role === 'artisan' ? '/studio' : '/',
 

@@ -3,6 +3,7 @@ import { AppProvider } from "@/context/AppContext";
 import RouteGuard from "@/components/layout/RouteGuard";
 import Navbar from "@/components/layout/Navbar";
 import Toaster from "@/components/ui/Toaster";
+import EmailVerification from "@/components/EmailVerification";
 
 export const metadata = {
   title: "HandArt Marketplace",
@@ -21,7 +22,7 @@ export default function RootLayout({ children }) {
       <body className="antialiased">
         <AppProvider>
           <Navbar />
-          <main><RouteGuard>{children}</RouteGuard></main>
+          <main><RouteGuard><EmailVerification />{children}</RouteGuard></main>
           <Toaster />
         </AppProvider>
       </body>

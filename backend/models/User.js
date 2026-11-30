@@ -5,6 +5,13 @@ const userSchema = new mongoose.Schema({
   saved: [mongoose.Schema.Types.ObjectId],
   bagVersion: { type: Number, default: 0 },
   tokenVersion: { type: Number, default: 0, select: false },
+  emailVerifiedAt: { type: Date, default: null },
+  resetHash: { type: String, select: false },
+  resetExpires: { type: Date, select: false },
+  resetIssuedAt: { type: Date, select: false },
+  verifyHash: { type: String, select: false },
+  verifyExpires: { type: Date, select: false },
+  verifyIssuedAt: { type: Date, select: false },
   name: {
     type: String,
     required: true,

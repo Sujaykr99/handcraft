@@ -48,6 +48,8 @@ router.put('/profile', protect, upload.single('avatar'), async (req, res, next) 
           return res.status(400).json({ message: 'Email already in use' })
         }
         user.email = email
+        user.emailVerifiedAt = null
+        for (const field of ['resetHash','resetExpires','verifyHash','verifyExpires']) user.set(field, undefined)
       }
     }
 
@@ -99,7 +101,7 @@ router.put('/password', protect, async (req, res, next) => {
 
     const hash = await bcrypt.hash(newPassword, 10)
     const result = await User.updateOne({ _id: user._id, password: user.password },
-      { $set: { password: hash }, $inc: { tokenVersion: 1 } })
+      { $set: { password: hash }, $inc: { tokenVersion: 1 }, $unset: require('../utils/accountRecovery').clearedTokens })
     if (!result.modifiedCount) return res.status(409).json({ message: 'Please sign in again' })
     res.clearCookie('handart_session', { path: '/api' })
     res.json({ message: 'Password changed successfully' })
