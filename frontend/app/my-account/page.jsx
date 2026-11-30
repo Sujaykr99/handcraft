@@ -8,6 +8,7 @@ import { useApp } from "@/context/AppContext";
 import Button from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import RefundNotice from "@/components/RefundNotice";
+import EmailVerification from "@/components/EmailVerification";
 
 const C = {
   serif: "'Newsreader', Georgia, serif",
@@ -237,7 +238,8 @@ export default function MyAccountPage() {
         </div>
 
         {/* Main Content */}
-        <div>
+        <div style={{ minWidth: 0 }}>
+          <EmailVerification />
           {errors.submit && (
             <div style={{ background: "rgba(159,64,45,0.1)", border: `1px solid ${C.primary}`, borderRadius: "0.75rem", padding: "1rem", marginBottom: "1.5rem", color: C.primary, fontFamily: C.sans, fontSize: "0.85rem" }}>
               {errors.submit}

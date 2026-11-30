@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
 import Button from "@/components/ui/Button";
+import EmailVerification from "@/components/EmailVerification";
 import { Input, Textarea, Select } from "@/components/ui/Input";
 
 const C = {
@@ -192,6 +193,7 @@ export default function StudioProfilePage() {
           </p>
         </div>
 
+        <EmailVerification />
         <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
           {/* Avatar */}
           <div style={{ background: cardBg, borderRadius: "1.25rem", padding: "2rem", border: `1px solid ${borderColor}` }}>
