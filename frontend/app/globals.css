@@ -1,5 +1,20 @@
 @import "tailwindcss";
 
+.skip-link { position: fixed; top: .5rem; left: .5rem; z-index: 200; padding: .75rem 1rem; background: #fff8f1; color: #1e1b17; border-radius: .5rem; transform: translateY(-200%); }
+.skip-link:focus { transform: translateY(0); }
+#main-content { scroll-margin-top: 90px; }
+.account-layout > * { min-width: 0; }
+.account-layout p { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .account-layout { grid-template-columns: minmax(0, 1fr) !important; gap: 1.5rem !important; padding: 1.5rem 1rem 3rem !important; }
+  .account-form-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  input, select, textarea { font-size: 16px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Newsreader", ui-serif, Georgia, serif;

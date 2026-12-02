@@ -21,7 +21,13 @@ npm run ops:status
 
 Exit 0 = no flagged items, 2 = operator review required, 1 = audit could not run. Only counts are printed. It checks payment-review orders, reservations overdue by two minutes, failed/review email and refund jobs, jobs overdue by fifteen minutes and negative stock. This is a point-in-time check, not proof of all financial consistency. Run after a deployment/restart and investigate nonzero counts. Do not create replacement refunds to clear a warning. Check the original gateway record first.
 
-## M0 backup plan — setup and restore test still pending
+## M0 manual backup — first restore test passed 2 December 2026
+
+The first manual archive is `C:\Users\DELL\AppData\Local\HandArtBackups\handart-test-2026-12-02T16-41-35-028Z.archive.gz`, with a neighbouring manifest containing SHA-256 and restore checks. This directory has access restricted to the current Windows user; gzip is compression, not encryption. No off-device copy has been made. MongoDB Database Tools 100.20.1 are installed under `%LOCALAPPDATA%\HandArtTools`.
+
+The actual database configured by the application is **test**, not the historical craftstore label. Use `--db=test` and `--nsInclude="test.*" --nsFrom="test.*"` for subsequent backups/restores. The user suspended Render for the copy. All 6 collections (5 checkouts, 4 email jobs, 5 orders, 2 products, 1 refund, 5 users), complete record hashes and index definitions matched after restoring to an isolated loopback-only MongoDB instance on port 27140. The restored database was dropped and that local instance stopped. Confirm Render has resumed before leaving the maintenance window.
+
+The examples below are historical templates: substitute the actual database `test` and private local paths, rather than assuming the `craftstore` name.
 
 The user confirmed Free/M0 on 30 November 2026. Atlas offers an optional billed M0 backup private preview for some accounts. No paid subscription has been enabled. If unavailable or unwanted, use MongoDB Database Tools (`mongodump` and `mongorestore`), not JSON export. Those tools were not found in the current shell PATH.
 

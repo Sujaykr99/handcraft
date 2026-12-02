@@ -139,6 +139,7 @@ export default function StudioOrdersPage() {
         <div style={{ background: cardBg, borderRadius: "1rem", padding: "1rem 1.5rem", border: `1px solid ${borderColor}`, marginBottom: "2rem", display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
           <span style={{ fontFamily: C.sans, fontSize: "0.75rem", letterSpacing: "0.1em", textTransform: "uppercase", color: C.primary }}>Filter:</span>
           <select
+            aria-label="Filter orders by status"
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
             style={{ background: inputBg, border: "none", borderRadius: "0.5rem", padding: "0.5rem 1rem", fontFamily: C.sans, fontSize: "0.85rem", color: text, outline: "none", cursor: "pointer" }}
@@ -178,7 +179,8 @@ export default function StudioOrdersPage() {
             </p>
           </div>
         ) : (
-          <div style={{ background: cardBg, borderRadius: "1.25rem", border: `1px solid ${borderColor}`, overflowX: "auto" }}>
+          <div role="region" aria-label="Orders table; scroll horizontally to see all columns" tabIndex={0} style={{ background: cardBg, borderRadius: "1.25rem", border: `1px solid ${borderColor}`, overflowX: "auto" }}>
+            <p style={{ position: "sticky", left: 0, padding: "0.75rem 1rem", fontSize: "0.8rem", color: muted }}>Scroll sideways to see order status and actions →</p>
             {/* Table Header */}
             <div style={{ display: "grid", minWidth: "1050px", gridTemplateColumns: "80px minmax(200px, 1fr) 70px 110px 180px 180px", gap: "1rem", padding: "1rem 1.5rem", background: dm ? "#211c16" : C.surfaceLow, borderBottom: `1px solid ${borderColor}`, fontFamily: C.sans, fontSize: "0.7rem", letterSpacing: "0.1em", textTransform: "uppercase", color: C.primary, fontWeight: 600 }}>
               <span>Image</span>
@@ -215,7 +217,7 @@ export default function StudioOrdersPage() {
                 <div style={{ minWidth: 0 }}>
                   <Link href={`/studio/orders/${order._id}`} style={{ textDecoration: "none" }}>
                     <p style={{ fontFamily: C.sans, fontSize: "0.85rem", fontWeight: 500, color: text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {order.items[0]?.product?.title || "Product"}
+                      {order.items[0]?.title || order.items[0]?.product?.title || "Product"}
                     </p>
                   </Link>
                   <p style={{ fontFamily: C.sans, fontSize: "0.75rem", color: muted, marginTop: "0.25rem" }}>
@@ -240,6 +242,7 @@ export default function StudioOrdersPage() {
                 {/* Status Badge */}
                 <div>
                   <select
+                    aria-label={`Status for order ${order._id.slice(-8)}`}
                     value={order.status}
                     onChange={(e) => handleStatusUpdate(order._id, e.target.value)}
                     disabled={updatingId === order._id || !statusConfig[order.status]?.next}

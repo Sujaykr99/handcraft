@@ -120,11 +120,17 @@ Provider reference: https://github.com/razorpay/markdown-docs/blob/master/webhoo
 
 ## Latest reliability changes
 
+- [x] 2 December mobile/accessibility pass: buyer account columns and profile fields stack on narrow screens; checkout padding adapts, long text wraps, form IDs are unique, order selects have accessible names, and a keyboard skip link/reduced-motion CSS are present.
+- [x] Local Edge browser checks with mocked accounts/orders at 320px, 390px and 1280px: buyer account/cart/checkout and artisan profile/orders fit the viewport. Corrected order-table fixture checked with zero browser errors; form-control label checks passed. Screenshots inspected for checkout and artisan orders. No real checkout or account writes were issued.
+- [ ] Physical-phone and screen-reader testing, full guest-to-purchase and fulfilment journeys, and motion-library reduced-motion behaviour remain release checks. Horizontally scrollable navigation/orders remain design limitations.
+
 - [x] Added bounded MongoDB readiness probes shared across concurrent health requests, no-store responses, shutdown draining and process-only liveness.
 - [x] Added request IDs and redacted slow/error logs, plus `npm run ops:status` for read-only operational counts.
 - [x] Read-only hosted audit on 30 November: zero payment-review orders, overdue reservations, failed/review or overdue mail/refund jobs, and negative-stock products.
 - [ ] Configure Render `/health`, external outage alerts and test notification delivery. See `backend/OPERATIONS.md`.
-- [ ] M0 backup subscription or manual backup tooling, protected storage, maintenance window and isolated restore test. No paid backup feature enabled and no production archive created.
+- [x] Free manual backup created 2 December 2026 after the user suspended Render. Actual configured database is `test` (earlier `craftstore` label was incorrect). Archive is in the operator's private local HandArtBackups folder, outside Git. Source before/after hashes matched. Isolated restore verified all 6 collections, record hashes and index definitions; no live database writes were performed.
+- [x] Render resumed after backup on 2 December: direct backend and storefront-proxied health endpoints returned 200/healthy; operational audit showed no flagged queues or negative stock.
+- [ ] Off-device encrypted copy and future manual backups remain operator tasks; no automated backup schedule or paid backup service enabled.
 
 - [x] Keep the unfinished chatbot disabled; it is no longer in scope.
 - [x] Bound database selection time and connection pool, handle outages with HTTP 503, and drain requests on shutdown.

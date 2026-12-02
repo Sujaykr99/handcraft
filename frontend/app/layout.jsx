@@ -20,8 +20,9 @@ export default function RootLayout({ children }) {
       </head>
       <body className="antialiased">
         <AppProvider>
+          <a className="skip-link" href="#main-content">Skip to content</a>
           <Navbar />
-          <main><RouteGuard>{children}</RouteGuard></main>
+          <main id="main-content" tabIndex={-1}><RouteGuard>{children}</RouteGuard></main>
           <Toaster />
         </AppProvider>
       </body>

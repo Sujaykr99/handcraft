@@ -319,7 +319,7 @@ export default function StudioProfilePage() {
             <p style={{ fontFamily: C.sans, fontSize: "0.82rem", color: muted, marginBottom: "1rem" }}>
               Add links to your social profiles or website. These appear on your public profile.
             </p>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.25rem" }}>
+            <div className="account-form-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.25rem" }}>
               {[
                 { key: "instagram", label: "Instagram", placeholder: "@yourhandle" },
                 { key: "facebook", label: "Facebook", placeholder: "facebook.com/yourpage" },

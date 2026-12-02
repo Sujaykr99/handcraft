@@ -59,23 +59,23 @@ export default function CartPage() {
           </div>
         ) : (
           <>
-            <div style={{ background: cardBg, borderRadius: "1.25rem", padding: "1rem 2rem", boxShadow: "0 8px 40px rgba(30,27,23,0.07)" }}>
+            <div style={{ background: cardBg, borderRadius: "1.25rem", padding: "clamp(0.75rem, 3vw, 1rem) clamp(0.75rem, 3vw, 2rem)", boxShadow: "0 8px 40px rgba(30,27,23,0.07)" }}>
               {cart.map((item, i) => {
                 const img = item.image || (item.images && item.images[0]);
                 const maxQty = Math.min(item.stock ?? 20, 20);
                 return (
                   <div key={item._id} style={{ display: "flex", gap: "1rem", alignItems: "center", padding: "1.25rem 0", borderTop: i ? `1px solid ${line}` : "none", flexWrap: "wrap" }}>
                     {img && <img src={img} alt={item.title} loading="lazy" style={{ width: 72, height: 72, borderRadius: "0.75rem", objectFit: "cover" }} />}
-                    <div style={{ flex: 1, minWidth: 160 }}>
+                    <div style={{ flex: 1, minWidth: "min(160px, 100%)", overflowWrap: "anywhere" }}>
                       <Link href={`/products/${item._id}`} style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "1.1rem", color: text, textDecoration: "none" }}>
                         {item.title}
                       </Link>
                       <p style={{ fontFamily: C.sans, fontSize: "0.8rem", color: muted, margin: "0.2rem 0 0" }}>{rupees(item.price)} each</p>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-                      <button type="button" style={qtyBtn} onClick={() => updateQuantity(item._id, item.quantity - 1)} aria-label="Decrease">−</button>
+                      <button type="button" style={qtyBtn} onClick={() => updateQuantity(item._id, item.quantity - 1)} aria-label={`Decrease quantity of ${item.title}`}>−</button>
                       <span style={{ fontFamily: C.sans, fontSize: "0.9rem", color: text, minWidth: 20, textAlign: "center" }}>{item.quantity}</span>
-                      <button type="button" style={qtyBtn} onClick={() => updateQuantity(item._id, Math.min(item.quantity + 1, maxQty))} aria-label="Increase">+</button>
+                      <button type="button" style={qtyBtn} onClick={() => updateQuantity(item._id, Math.min(item.quantity + 1, maxQty))} aria-label={`Increase quantity of ${item.title}`} disabled={item.quantity >= maxQty}>+</button>
                     </div>
                     <p style={{ fontFamily: C.sans, fontSize: "0.95rem", fontWeight: 600, color: text, minWidth: 80, textAlign: "right", margin: 0 }}>
                       {rupees(item.price * item.quantity)}

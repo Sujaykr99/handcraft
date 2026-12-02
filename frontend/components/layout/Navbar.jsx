@@ -289,6 +289,8 @@ export default function Navbar() {
             )}
             <button
               onClick={handleLogout}
+              aria-label={`Sign out ${user.name || "of your account"}`}
+              title="Sign out"
               style={{
                 fontFamily: C.sans,
                 fontSize: "0.75rem",

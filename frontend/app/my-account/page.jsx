@@ -173,7 +173,7 @@ export default function MyAccountPage() {
 
   return (
     <div style={{ background: bg, minHeight: "100vh", paddingTop: "80px" }}>
-      <div className="max-w-7xl mx-auto" style={{ padding: "2rem 2rem 4rem", display: "grid", gridTemplateColumns: "280px 1fr", gap: "3rem" }}>
+      <div className="account-layout max-w-7xl mx-auto" style={{ padding: "2rem 2rem 4rem", display: "grid", gridTemplateColumns: "280px 1fr", gap: "3rem" }}>
         {/* Sidebar */}
         <div style={{ position: "sticky", top: "100px" }}>
           <div style={{ background: cardBg, borderRadius: "1.25rem", padding: "1.5rem", border: `1px solid ${borderColor}` }}>
@@ -274,7 +274,7 @@ export default function MyAccountPage() {
             <form onSubmit={handleProfileSubmit} style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
               <div style={{ background: cardBg, borderRadius: "1.25rem", padding: "2rem", border: `1px solid ${borderColor}` }}>
                 <h2 style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "1.5rem", fontWeight: 400, color: text, marginBottom: "1.5rem" }}>Personal Information</h2>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.25rem" }}>
+                <div className="account-form-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.25rem" }}>
                   <Input
                     label="Full Name"
                     value={profileForm.name}
@@ -362,7 +362,7 @@ export default function MyAccountPage() {
             <form onSubmit={handleProfileSubmit} style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
               <div style={{ background: cardBg, borderRadius: "1.25rem", padding: "2rem", border: `1px solid ${borderColor}` }}>
                 <h2 style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "1.5rem", fontWeight: 400, color: text, marginBottom: "1.5rem" }}>Saved Address</h2>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.25rem" }}>
+                <div className="account-form-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.25rem" }}>
                   <Input
                     label="Full Address"
                     value={profileForm.address}

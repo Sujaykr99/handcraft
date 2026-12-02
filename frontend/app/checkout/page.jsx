@@ -173,7 +173,7 @@ export default function CheckoutPage() {
     <div style={{ ...page, alignItems: "flex-start" }}>
       <div style={{ width: "100%", maxWidth: "960px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: "2rem" }}>
         {/* Shipping form */}
-        <div style={{ background: cardBg, borderRadius: "1.25rem", padding: "2.5rem", boxShadow: "0 8px 40px rgba(30,27,23,0.07)" }}>
+        <div style={{ background: cardBg, borderRadius: "1.25rem", padding: "clamp(1rem, 4vw, 2.5rem)", boxShadow: "0 8px 40px rgba(30,27,23,0.07)" }}>
           <h1 style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "2rem", fontWeight: 400, color: text, marginBottom: "1.5rem" }}>
             Shipping details
           </h1>
@@ -205,7 +205,7 @@ export default function CheckoutPage() {
         </div>
 
         {/* Order summary */}
-        <div style={{ background: cardBg, borderRadius: "1.25rem", padding: "2.5rem", boxShadow: "0 8px 40px rgba(30,27,23,0.07)", alignSelf: "start" }}>
+        <div style={{ background: cardBg, borderRadius: "1.25rem", padding: "clamp(1rem, 4vw, 2.5rem)", boxShadow: "0 8px 40px rgba(30,27,23,0.07)", alignSelf: "start" }}>
           <h2 style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "1.5rem", fontWeight: 400, color: text, marginBottom: "1.25rem" }}>
             Your order
           </h2>
@@ -215,7 +215,7 @@ export default function CheckoutPage() {
                 {item.image && (
                   <img src={item.image} alt={item.title} loading="lazy" style={{ width: 56, height: 56, borderRadius: "0.6rem", objectFit: "cover" }} />
                 )}
-                <div style={{ flex: 1 }}>
+                <div style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
                   <p style={{ fontFamily: C.sans, fontSize: "0.85rem", color: text, margin: 0 }}>{item.title}</p>
                   <p style={{ fontFamily: C.sans, fontSize: "0.75rem", color: muted, margin: 0 }}>Qty {item.quantity}</p>
                 </div>

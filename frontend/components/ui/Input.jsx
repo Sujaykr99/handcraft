@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef } from "react";
+import { forwardRef, useId } from "react";
 
 export const Input = forwardRef(function Input({
   label,
@@ -10,7 +10,8 @@ export const Input = forwardRef(function Input({
   id,
   ...props
 }, ref) {
-  const inputId = id || label?.toLowerCase().replace(/\s+/g, "-");
+  const generatedId = useId();
+  const inputId = id || generatedId;
 
   return (
     <div className={`w-full ${className}`}>
@@ -62,7 +63,8 @@ export const Textarea = forwardRef(function Textarea({
   rows = 4,
   ...props
 }, ref) {
-  const inputId = id || label?.toLowerCase().replace(/\s+/g, "-");
+  const generatedId = useId();
+  const inputId = id || generatedId;
 
   return (
     <div className={`w-full ${className}`}>
@@ -116,7 +118,8 @@ export const Select = forwardRef(function Select({
   placeholder,
   ...props
 }, ref) {
-  const selectId = id || label?.toLowerCase().replace(/\s+/g, "-");
+  const generatedId = useId();
+  const selectId = id || generatedId;
 
   return (
     <div className={`w-full ${className}`}>
