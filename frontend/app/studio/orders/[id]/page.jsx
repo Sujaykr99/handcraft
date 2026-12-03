@@ -7,6 +7,7 @@ import { apiRequest } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
 import Button from "@/components/ui/Button";
 import ArtisanCancellation from "@/components/ArtisanCancellation";
+import CodActions from "@/components/CodActions";
 
 const C = {
   serif: "'Newsreader', Georgia, serif",
@@ -160,7 +161,7 @@ export default function StudioOrderDetailPage() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))", gap: "2rem" }}>
           {/* Main Content */}
           <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
-            <ArtisanCancellation order={order} onUpdate={setOrder}/>
+            {order.paymentMethod === "cod" ? <CodActions order={order} onUpdate={setOrder}/> : <ArtisanCancellation order={order} onUpdate={setOrder}/>}
             {/* Order Items */}
             <div style={{ background: cardBg, borderRadius: "1.25rem", padding: "2rem", border: `1px solid ${borderColor}` }}>
               <h2 style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "1.5rem", fontWeight: 400, color: text, marginBottom: "1.5rem", paddingBottom: "1rem", borderBottom: `1px solid ${borderColor}` }}>
@@ -248,7 +249,7 @@ export default function StudioOrderDetailPage() {
               </div>
 
               {/* Quick Status Update */}
-              {status.next && (
+              {status.next && !(order.paymentMethod === "cod" && order.paymentStatus === "unpaid" && status.next === "delivered") && (
                 <div style={{ marginTop: "2rem", paddingTop: "1.5rem", borderTop: `1px solid ${borderColor}` }}>
                   <Button
                     onClick={() => handleStatusUpdate(status.next)}
@@ -288,7 +289,7 @@ export default function StudioOrderDetailPage() {
                 <div>
                   <p style={{ fontFamily: C.sans, fontSize: "0.7rem", letterSpacing: "0.1em", textTransform: "uppercase", color: C.primary, marginBottom: "0.35rem" }}>Payment Status</p>
                   <p style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "1rem", color: order.paymentStatus === "paid" ? "#5a7a4a" : order.paymentStatus === "pending" ? "#b8860b" : C.primary }}>
-                    {order.paymentStatus === "paid" ? "Paid" : order.paymentStatus === "refunded" ? "Refunded" : order.paymentStatus === "pending" ? "Pending" : "Failed"}
+                    {order.paymentStatus === "paid" ? "Paid" : order.paymentStatus === "unpaid" ? "Unpaid — collect directly" : order.paymentStatus === "refunded" ? "Refunded" : order.paymentStatus === "pending" ? "Pending" : "Failed"}
                   </p>
                 </div>
               </div>
@@ -313,7 +314,7 @@ export default function StudioOrderDetailPage() {
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", paddingTop: "0.5rem", borderTop: `1px solid ${borderColor}` }}>
                   <span style={{ fontFamily: C.sans, fontSize: "1rem", fontWeight: 600, color: text }}>Your Earnings</span>
-                  <span style={{ fontFamily: C.sans, fontSize: "1.25rem", fontWeight: 700, color: text }}>₹{Number(['cancelled','payment_review'].includes(order.status) ? 0 : order.sellerEarning || 0).toLocaleString()}</span>
+                  <span style={{ fontFamily: C.sans, fontSize: "1.25rem", fontWeight: 700, color: text }}>₹{Number(order.paymentStatus !== 'paid' || ['cancelled','payment_review'].includes(order.status) ? 0 : order.sellerEarning || 0).toLocaleString()}</span>
                 </div>
               </div>
 

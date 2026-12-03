@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/api";
@@ -38,6 +38,15 @@ export default function CheckoutPage() {
   const [form, setForm] = useState({ fullName: user?.name || "", phone: user?.phone || "", street: user?.address || "", city: user?.city || "", state: user?.state || "", pincode: user?.pincode || "", landmark: user?.landmark || "" });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [method, setMethod] = useState("online");
+  const [deliveryAccepted, setDeliveryAccepted] = useState(false);
+  const [options, setOptions] = useState(null);
+  const [optionsError, setOptionsError] = useState("");
+  useEffect(() => {
+    let active = true;
+    apiRequest("/api/orders/checkout-options").then(data => { if (active) { setOptions(data); if (!data.online && data.cod) setMethod("cod"); } }).catch(e => { if (active) setOptionsError(e.message); });
+    return () => { active = false; };
+  }, []);
 
   const dm = darkMode;
   const bg = dm ? "#1a1410" : C.surface;
@@ -91,29 +100,43 @@ export default function CheckoutPage() {
   const handlePay = async (ev) => {
     ev.preventDefault();
     if (!validate()) return;
+    if (!deliveryAccepted) { showToast("Please acknowledge the artisan delivery arrangement.", "error"); return; }
+    if (!options?.[method]) { showToast("This payment option is unavailable.", "error"); return; }
     setLoading(true);
     const token = null;
 
     try {
-      const loaded = await loadRazorpay();
-      if (!loaded) throw new Error("Could not load the payment window. Check your internet and try again.");
+      if (method === "online") {
+        const loaded = await loadRazorpay();
+        if (!loaded) throw new Error("Could not load the payment window. Check your internet and try again.");
+      }
 
       // The server calculates the price from the database. We only send ids and quantities.
       const items = cart.map(i => ({ productId: i._id, quantity: i.quantity }));
-      const signature = JSON.stringify([user._id, items, form]);
+      const signature = JSON.stringify([user._id, items, form, method]);
       let stored;
       try { stored = JSON.parse(sessionStorage.getItem("checkoutAttempt")); } catch {}
-      const attempt = stored?.signature === signature && stored.until > Date.now() ? stored.id : crypto.randomUUID();
+      const attempt = stored?.signature === signature && (method === "cod" || stored.until > Date.now()) ? stored.id : crypto.randomUUID();
       sessionStorage.setItem("checkoutAttempt", JSON.stringify({ signature, id: attempt, until: stored?.id === attempt ? stored.until : Date.now() + 900000 }));
       const order = await apiRequest(
-        "/api/payments/create-order",
+        method === "cod" ? "/api/orders/cod" : "/api/payments/create-order",
         "POST",
         {
           items, attempt, expectedAmount: Math.round(cartTotal * 100),
           shippingAddress: form,
+          deliveryPolicyAccepted: deliveryAccepted,
         },
         token
       );
+
+      if (method === "cod") {
+        await clearCart();
+        sessionStorage.removeItem("checkoutAttempt");
+        showToast("Order placed. Pay the artisan at delivery or handover.");
+        router.push("/my-account?tab=orders");
+        setLoading(false);
+        return;
+      }
 
       const rzp = new window.Razorpay({
         key: order.keyId,
@@ -193,8 +216,15 @@ export default function CheckoutPage() {
                 style={inputStyle(key)}
               />
             ))}
-            <Button type="submit" disabled={loading} fullWidth size="lg" loading={loading}>
-              {loading ? "Opening payment…" : `Pay ${rupees(cartTotal)}`}
+            <fieldset style={{ display: "grid", gap: ".75rem" }}><legend>Payment method</legend>
+              {options?.online && <label><input type="radio" name="payment-method" value="online" checked={method === "online"} onChange={() => setMethod("online")} /> Online payment {options.onlineMode === "test" ? "(test only—no real charge)" : ""}</label>}
+              {options?.cod && <label><input type="radio" name="payment-method" value="cod" checked={method === "cod"} onChange={() => setMethod("cod")} /> Pay artisan on delivery / handover</label>}
+              {!options && <p role="status">{optionsError || "Loading payment options…"}</p>}
+              {options && !options.online && !options.cod && <p role="alert">Checkout is temporarily unavailable.</p>}
+            </fieldset>
+            <label style={{ display: "flex", alignItems: "flex-start", gap: ".75rem", lineHeight: 1.6 }}><input type="checkbox" required checked={deliveryAccepted} onChange={e => setDeliveryAccepted(e.target.checked)} style={{ marginTop: ".35rem", flexShrink: 0 }} /><span>I understand the artisan will contact me to agree delivery, any delivery charge, and returns before dispatch. Delivery charges are not included in this product total.</span></label>
+            <Button type="submit" disabled={loading || !options?.[method]} fullWidth size="lg" loading={loading}>
+              {loading ? "Please wait…" : method === "cod" ? `Place order · ${rupees(cartTotal)} due at handover` : `Pay ${rupees(cartTotal)}`}
             </Button>
             {loading && (
               <p style={{ ...note, fontSize: "0.75rem" }}>

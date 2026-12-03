@@ -7,7 +7,7 @@ const Product = require('../models/Product')
 const { protect, buyerOnly } = require('../middleware/auth')
 const { isId, isStr } = require('../utils/helpers')
 
-const COMMISSION_PERCENT = Number(process.env.COMMISSION_PERCENT ?? 10)
+const { splitAmount } = require('../utils/commission')
 
 // created lazily so the server still boots if the keys are not set yet
 let rzp
@@ -38,6 +38,7 @@ function present(checkout, res) {
 // The price is ALWAYS read from the database, never from the browser.
 router.post('/create-order', protect, buyerOnly, async (req, res, next) => {
   try {
+    if(process.env.RAZORPAY_KEY_ID?.startsWith('rzp_live_'))return res.status(503).json({message:'Live online payments await marketplace settlement setup. Please use COD when available.'})
     if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET ||
         (process.env.RAZORPAY_KEY_ID.startsWith('rzp_live_') && !process.env.RAZORPAY_WEBHOOK_SECRET))
       return res.status(503).json({ message: 'Checkout is temporarily unavailable.' })
@@ -69,6 +70,7 @@ router.post('/create-order', protect, buyerOnly, async (req, res, next) => {
       address[f] = a[f].trim().slice(0, 200)
     }
     if (isStr(a.landmark)) address.landmark = a.landmark.trim().slice(0, 200)
+    if(req.body.deliveryPolicyAccepted!==true)return res.status(400).json({message:'Please acknowledge the artisan delivery and returns arrangement.'})
 
     const attempt = req.body.attempt || crypto.randomUUID()
     if (!isStr(attempt) || !/^[a-f0-9-]{36}$/i.test(attempt)) return res.status(400).json({ message: 'Invalid checkout attempt' })
@@ -104,7 +106,7 @@ router.post('/create-order', protect, buyerOnly, async (req, res, next) => {
     const docs = []
     for (const [sellerId, orderItems] of bySeller) {
       const paise = orderItems.reduce((sum, i) => sum + Math.round(i.price * 100) * i.quantity, 0)
-      const commissionPaise = Math.round((paise * COMMISSION_PERCENT) / 100)
+      const { commissionPaise, sellerPaise } = splitAmount(paise, 'online')
       grandPaise += paise
       docs.push({
         checkoutId,
@@ -113,8 +115,9 @@ router.post('/create-order', protect, buyerOnly, async (req, res, next) => {
         items: orderItems,
         totalAmount: paise / 100,
         commission: commissionPaise / 100,
-        sellerEarning: (paise - commissionPaise) / 100,
+        sellerEarning: sellerPaise / 100,
         shippingAddress: address,
+        paymentMethod:'online',deliveryPolicyVersion:'artisan-direct-v1',deliveryPolicyAcceptedAt:new Date(),
       })
     }
 

@@ -471,6 +471,9 @@ export default function StudioDashboardPage() {
           <p className="hero-subtitle" style={{ fontFamily: C.sans, fontSize: "1rem", color: muted, marginTop: "0.75rem", maxWidth: "500px", position: "relative", zIndex: 1 }}>
             Manage your products, track orders, and grow your craft business
           </p>
+          <p style={{ fontFamily: C.sans, fontSize: "0.9rem", color: text, marginTop: "1rem", maxWidth: "650px", position: "relative", zIndex: 1 }}>
+            Selling fees: HandArt keeps 10% of new online orders; your share is 90% of the product total. Payment-provider charges come from HandArt’s share. For payment on delivery or handover, collect the full product amount; 5% is owed separately to HandArt after collection, leaving your share at 95%. This fee is not automatically deducted.
+          </p>
           <MagneticButton
             className="hero-cta"
             href="/studio/products/new"

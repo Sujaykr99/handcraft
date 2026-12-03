@@ -260,6 +260,12 @@ export default function MyAccountPage() {
                   {(order.items || []).map((item, index) => <div key={`${order._id}-${index}`} style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginTop: "0.75rem", color: text }}>{item.image && <img src={item.image} alt="" style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover" }} />}<span>{item.title} · Qty {item.quantity} · ₹{item.price}</span></div>)}
                   <p style={{ color: muted, marginBottom: 0 }}>Ship to: {order.shippingAddress?.city || "Address unavailable"}</p>
                   <RefundNotice order={order}/>
+                  {order.paymentMethod === "cod" && <p style={{ color: muted }}>{order.status === "cancelled" ? `COD order cancelled: ${order.cancellationReason || "Contact the artisan for details"}. No online payment was taken.` : order.paymentStatus === "paid" ? "The artisan recorded your direct payment as received." : "Pay the artisan directly at delivery or handover. Agree delivery charges and returns with them before dispatch."}</p>}
+                  {order.seller?.email && <p><a href={`mailto:${order.seller.email}`} style={{ textDecoration: "underline" }}>Contact artisan: {order.seller.name || "seller"}</a></p>}
+                  {order.status === "delivered" && order.paymentStatus === "paid" && (order.items || []).map((item, i) => {
+                    const productId = typeof item.product === "string" ? item.product : item.product?._id;
+                    return productId ? <p key={`review-${i}`}><Link style={{ textDecoration: "underline" }} href={`/products/${productId}#reviews`}>Review {item.title || "this product"}</Link></p> : null;
+                  })}
                 </article>
               ))}
           {(hasNext || orderPage > 1) && <nav aria-label="Order pages" style={{display:"flex",gap:"1rem",alignItems:"center"}}>

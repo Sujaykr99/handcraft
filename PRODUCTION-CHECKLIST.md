@@ -1,8 +1,15 @@
 # HandArt production checklist
 
-Updated 30 November 2026. Scope: the existing HandArt storefront, buyer dashboard, artisan studio, Express API and MongoDB. A checked local test does not certify a deployed service.
+Updated 3 December 2026. Scope: the existing HandArt storefront, buyer dashboard, artisan studio, Express API and MongoDB. A checked local test does not certify a deployed service.
 
 ## Agreed task order
+
+Latest launch choice: online payments plus COD, with 10% HandArt commission on new online orders and 5% on COD; provider charges covered from HandArt’s share, with artisans arranging delivery/extra charges/returns directly before dispatch and buyer acknowledgement. COD is feature-gated; live online order creation stays blocked until Route and seller settlement integration are ready. User reports Route/Linked Accounts are not yet set up. See `backend/FEEDBACK-AND-COD.md`.
+
+- [x] Implemented verified delivered-purchase reviews, buyer ownership/edit/delete, rating summary, pagination and reports. Added purchase-ownership/privacy/concurrency tests.
+- [x] Implemented idempotent COD orders, atomic stock updates, unpaid status, artisan-only pre-shipping cancellation/restock and explicit direct collection/delivery confirmation. Emails distinguish unpaid COD, cancellation and collection. COD fee is recorded as owed after collection, not collected by HandArt.
+- [ ] Enable and test COD on hosted test orders; test product feedback on a delivered paid test order. Do not mark these deployed checks complete from local tests alone.
+- [ ] Activate Razorpay Route, onboard artisan Linked Accounts, implement/test transfers/reversals and then review live online activation. Existing gateway setup cannot deliver the requested direct-artisan settlement on its own.
 
 1. Rotate exposed credentials. User reports MongoDB password and JWT replacement; Cloudinary replacement verified through image upload and old key disabled. Render deployment succeeded after correcting MONGO_URI.
 2. Payment testing: hosted success, browser-verification-blocked webhook confirmation, failed-payment and stock-expiry checks passed. Local concurrency/duplicate/late-capture tests passed. Remaining hosted stress/retry scenarios belong to the pre-live release checks below; keep Razorpay in Test Mode.
@@ -13,7 +20,7 @@ Updated 30 November 2026. Scope: the existing HandArt storefront, buyer dashboar
 7. Complete mobile, accessibility and buyer/artisan journey QA.
 8. Product feedback/reviews LAST: buyers rate and review products they purchased. The AI chatbot is cancelled; do not enable it.
 
-## Hosted evidence supplied by the user — 29 November 2026
+## Hosted evidence supplied by the user â€” 29 November 2026
 
 - [x] Successful image upload after credential rotation and successful Render deployment.
 - [x] Test order ending `3aa2cf96`: buyer sees confirmed/paid, artisan sees the matching single order, quantity 1, INR 500.
@@ -22,9 +29,9 @@ Updated 30 November 2026. Scope: the existing HandArt storefront, buyer dashboar
 - [x] Stock release: read-only database check at approximately 07:14 IST confirmed stock 19, two paid holds and one expired unpaid reservation. Initial stock 21 minus two paid units equals 19. The server released the hold automatically; no stock was manually modified.
 - [x] Read-only Razorpay Test API reconciliation: two gateway orders paid INR 500 each, matching local totals; failed checkout gateway order attempted with zero paid.
 
-## Order email setup — in progress
+## Order email setup â€” in progress
 
-## Account recovery — 30 November 2026
+## Account recovery â€” 30 November 2026
 
 - [x] Forgot/reset password pages and buyer/artisan email-verification controls implemented with existing Brevo configuration.
 - [x] Thirty-minute hashed single-use tokens, atomic consumption, generic recovery responses, IP and per-account throttles, and session revocation after reset.
@@ -44,7 +51,7 @@ Updated 30 November 2026. Scope: the existing HandArt storefront, buyer dashboar
 - [ ] Verify bounce/delivery outcomes in Brevo. Database status `accepted` means the provider accepted the email, not that the inbox received it.
 - Setup instructions: `backend/EMAIL-SETUP.md`.
 
-## Refund implementation — 29 November 2026
+## Refund implementation â€” 29 November 2026
 
 - [x] Owning artisan only; confirmed/processing and payment-review orders eligible. Buyers and other sellers rejected; shipped/delivered orders rejected.
 - [x] Durable one-refund-per-order request, exact server-calculated artisan amount in paise, Razorpay idempotency key and reconciliation before retries.
@@ -56,7 +63,7 @@ Updated 30 November 2026. Scope: the existing HandArt storefront, buyer dashboar
 - [ ] Live refunds remain disabled pending business/operations review. Admin review UI, after-shipping returns and item-level partial refunds remain separate follow-up work.
 - Setup/operations: `backend/REFUND-SETUP.md`.
 
-## Payment test evidence — 29 November 2026
+## Payment test evidence â€” 29 November 2026
 
 - [x] Latest run: 12 local tests passed with zero skipped. Added checks for unexpired holds, paid stock never being released, repeated cleanup, multi-product rollback and duplicate late captures with stock available.
 - [x] Removed development-only nodemon in favour of `node --watch server.js` (Node 22/24). Full backend dependency audit now reports zero vulnerabilities; this resolves the three warnings from the supplied Render log when deployed.
@@ -104,7 +111,7 @@ Provider reference: https://github.com/razorpay/markdown-docs/blob/master/webhoo
 - [ ] Add durable cleanup of unused Cloudinary assets with ownership/reference checks. Avoid deleting images still needed in order history.
 - [ ] Measure catalog query performance at expected size; add dedicated search indexing if needed. Verify order and product pagination with more than 100 records.
 - [ ] Configure shared rate limiting if the API runs on multiple instances.
-- [ ] FINAL TASK: verified-purchase product ratings and feedback, with ownership checks, input limits, duplicate prevention and moderation/reporting design. AI chatbot removed from scope at the user's request.
+- [x] FINAL FEATURE implemented locally: verified-purchase product ratings and feedback, with ownership checks, input limits, duplicate prevention and moderation/reporting design. Hosted acceptance remains pending. AI chatbot removed from scope at the user's request.
 - [ ] Confirm rights to publish the reference artwork and product photography. Review the storefront navigation, product metadata, accessibility and dashboard design on staging.
 - [ ] Automate release checks in CI, including an isolated MongoDB replica set, browser smoke tests and dependency audits.
 
@@ -144,8 +151,15 @@ Provider reference: https://github.com/razorpay/markdown-docs/blob/master/webhoo
 
 - Vercel project: handcraft; storefront: https://find-unique.vercel.app
 - Render service: handart-backend; API: https://handart-backend.onrender.com
-- Atlas: Project 0 / Cluster0 / craftstore
+- Atlas: Project 0 / Cluster0 / test (verified configured database)
 - Razorpay: Sujay Kumar Singh, Test Mode
 - Production frontend API_ORIGIN: https://handart-backend.onrender.com
 - Production backend FRONTEND_URL: https://find-unique.vercel.app
 - Webhook endpoint: https://handart-backend.onrender.com/api/payments/webhook
+
+## Current release validation
+
+- [x] 3 December: 51 backend tests passed with no skips against an isolated local replica set; frontend lint and production build passed.
+- [x] Mobile Edge checkout smoke test with mocked APIs: both payment choices, COD submission/consent and order-page redirect passed without browser errors.
+- [ ] Hosted COD/reviews acceptance and deployment remain pending.
+- [ ] Bank details, KYC completion and live-payment activation deferred at owner request; remain in Razorpay Test Mode.

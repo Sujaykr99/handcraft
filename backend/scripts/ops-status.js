@@ -14,6 +14,7 @@ async function main() {
       ['refundNeedsReview','refunds',{state:{$in:['failed','review']}}],
       ['overdueRefundJobs','refunds',{state:{$in:['queued','pending']},nextAttemptAt:{$lt:older}}],
       ['negativeStock','products',{stock:{$lt:0}}],
+      ['openReviewReports','reviewreports',{status:'open'}],
     ]
     const report={checkedAt:new Date().toISOString()}
     for(const[name,collection,filter]of checks) report[name]=await db.collection(collection).countDocuments(filter,{maxTimeMS:5000})

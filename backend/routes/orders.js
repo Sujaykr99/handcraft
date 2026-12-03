@@ -4,6 +4,20 @@ const Order = require('../models/Order')
 const { protect, sellerOnly, buyerOnly } = require('../middleware/auth')
 const { isId, isStr } = require('../utils/helpers')
 const { requestCancellation, refundsReady } = require('../utils/refunds')
+const {placeCod,changeCod}=require('../utils/cod')
+const codLimit=require('express-rate-limit')({windowMs:15*60000,limit:10,standardHeaders:true,legacyHeaders:false,message:{message:'Too many COD orders. Please try later.'}})
+
+router.get('/checkout-options',(req,res)=>res.set('Cache-Control','no-store').json({cod:process.env.COD_ENABLED!=='false',online:!!process.env.RAZORPAY_KEY_ID&&!!process.env.RAZORPAY_KEY_SECRET&&process.env.RAZORPAY_KEY_ID.startsWith('rzp_test_'),onlineMode:'test'}))
+router.post('/cod',protect,buyerOnly,codLimit,async(req,res)=>{
+  if(process.env.COD_ENABLED==='false')return res.status(503).json({message:'Orders are temporarily unavailable.'})
+  const result=await placeCod(req.user.id,req.body)
+  res.status(201).json({orders:result.orders,amount:result.amount,message:'Order placed. Pay the artisan on delivery or handover.'})
+})
+router.post('/:id/cod/:action',protect,sellerOnly,async(req,res)=>{
+  if(!['collect','cancel'].includes(req.params.action))return res.status(404).json({message:'Action not found'})
+  const order=await changeCod(req.params.id,req.user,req.params.action,req.body)
+  res.json(shape(order.toObject()))
+})
 
 // Orders are CREATED by POST /api/payments/create-order.
 // Unpaid ("pending") orders are hidden from both buyer and seller lists.
@@ -18,7 +32,7 @@ const shape = (o) => {
     ...o,
     total: o.totalAmount,
     subtotal: o.totalAmount,
-    paymentMethod: 'razorpay',
+    paymentMethod: o.paymentMethod || 'online',
     userEmail: o.buyer && o.buyer.email,
     shippingAddress: { ...addr, address: addr.street },
     items: (o.items || []).map((i) => ({
@@ -62,6 +76,7 @@ router.put('/:id/status', protect, sellerOnly, async (req, res, next) => {
     }
 
     const { status } = req.body
+    if(order.paymentMethod==='cod'&&status==='delivered'&&order.paymentStatus!=='paid')return res.status(400).json({message:'Open the order and confirm COD payment collection to mark it delivered.'})
     if (!isStr(status) || NEXT_STATUS[order.status] !== status) {
       return res.status(400).json({ message: `Cannot change status from "${order.status}" to "${status}"` })
     }

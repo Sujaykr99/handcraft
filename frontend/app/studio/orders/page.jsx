@@ -245,7 +245,7 @@ export default function StudioOrdersPage() {
                     aria-label={`Status for order ${order._id.slice(-8)}`}
                     value={order.status}
                     onChange={(e) => handleStatusUpdate(order._id, e.target.value)}
-                    disabled={updatingId === order._id || !statusConfig[order.status]?.next}
+                    disabled={updatingId === order._id || !statusConfig[order.status]?.next || (order.paymentMethod === "cod" && order.paymentStatus === "unpaid" && order.status === "shipped")}
                     style={{
                       background: statusConfig[order.status].bg,
                       color: statusConfig[order.status].color,
@@ -264,7 +264,7 @@ export default function StudioOrdersPage() {
                       paddingRight: "2rem",
                     }}
                   >
-                    {[order.status, statusConfig[order.status]?.next].filter(Boolean).map(s => (
+                    {[order.status, statusConfig[order.status]?.next].filter(s => s && !(s === "delivered" && order.paymentMethod === "cod" && order.paymentStatus === "unpaid")).map(s => (
                       <option key={s} value={s} style={{ background: cardBg, color: text }}>
                         {statusConfig[s].label}
                       </option>
@@ -279,7 +279,7 @@ export default function StudioOrdersPage() {
                       View
                     </Button>
                   </Link>
-                  {order.status !== "delivered" && order.status !== "cancelled" && statusConfig[order.status].next && (
+                  {order.status !== "delivered" && order.status !== "cancelled" && statusConfig[order.status].next && !(order.paymentMethod === "cod" && order.paymentStatus === "unpaid" && order.status === "shipped") && (
                     <Button
                       variant="primary"
                       size="sm"

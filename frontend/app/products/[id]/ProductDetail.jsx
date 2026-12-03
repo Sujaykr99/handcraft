@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import Button from "@/components/ui/Button";
+import ProductReviews from "@/components/ProductReviews";
 
 const C = {
   serif: "'Newsreader', Georgia, serif",
@@ -280,6 +281,7 @@ export default function ProductDetailPage({ product }) {
           </div>
         </div>
 
+        <ProductReviews productId={product._id} />
         {/* Related Products / Artisan Other Products */}
         {product.seller && (
           <section style={{ marginTop: "5rem" }}>

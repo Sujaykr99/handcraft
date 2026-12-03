@@ -61,6 +61,7 @@ app.use('/api/orders', require('./routes/orders'))
 app.use('/api/payments', require('./routes/payments'))
 app.use('/api/bag', require('./routes/bag'))
 app.use('/api/users', require('./routes/users'))
+app.use('/api/reviews', require('./routes/reviews'))
 
 app.get('/', (req, res) => res.json({ message: 'Craft Store API is running' }))
 
@@ -87,6 +88,9 @@ connectDB().then(async () => {
   await require('./models/Checkout').init()
   await require('./models/EmailJob').init()
   await require('./models/Refund').init()
+  await require('./models/Review').init()
+  await require('./models/ReviewReport').init()
+  await require('./models/CodCheckout').init()
   const stopRefundWorker = require('./utils/refunds').startRefundWorker()
   const { startEmailWorker, emailReady } = require('./utils/emailWorker')
   if (process.env.ORDER_EMAILS_ENABLED === 'true' && !emailReady())
