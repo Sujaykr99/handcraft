@@ -163,3 +163,15 @@ Provider reference: https://github.com/razorpay/markdown-docs/blob/master/webhoo
 - [x] Mobile Edge checkout smoke test with mocked APIs: both payment choices, COD submission/consent and order-page redirect passed without browser errors.
 - [ ] Hosted COD/reviews acceptance and deployment remain pending.
 - [ ] Bank details, KYC completion and live-payment activation deferred at owner request; remain in Razorpay Test Mode.
+
+## Final handover - 3 December 2026
+
+- Release code saved in commits b1b5321 and 6faaf84 on codex/product-feedback.
+- Final commission: online 10%; COD 0%. New orders only. No automatic live artisan payouts implemented.
+- Latest COD/commission checks: 7 passed, none skipped; frontend lint and production build passed after the final changes. The preceding full backend run passed 51 tests.
+- Deployment blocked: Git HTTPS upload failed because Windows Application Control blocked libcurl-4.dll. Nothing from this release has been confirmed deployed. Resolve Git installation/policy through the normal trusted administrator workflow; do not disable application security. Then push the review branch, verify CI, merge/deploy, and run hosted acceptance checks.
+- Keep Razorpay Test Mode. Owner deferred bank/KYC completion; Route onboarding, transfer/reversal implementation and live validation remain pending.
+- WhatsApp deferred; AI chatbot removed. Product feedback is implemented locally; hosted feedback testing remains pending.
+- Brevo delivery reached spam in previous hosted tests; authenticated sender-domain setup remains pending.
+- Manual backups remain an operator task. Further production follow-ups above remain open; this handover is not a claim that every launch requirement is complete.
+- Unrelated image deletions and root package.json were not included in the release.
