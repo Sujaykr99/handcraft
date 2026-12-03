@@ -130,9 +130,11 @@ export default function CheckoutPage() {
       );
 
       if (method === "cod") {
-        await clearCart();
-        sessionStorage.removeItem("checkoutAttempt");
-        showToast("Order placed. Pay the artisan at delivery or handover.");
+        const cleared = await clearCart();
+        // Preserve the attempt if cart cleanup fails so retrying the unchanged
+        // cart returns this order rather than allocating stock a second time.
+        if (cleared) sessionStorage.removeItem("checkoutAttempt");
+        showToast(cleared ? "Order placed. Pay the artisan at delivery or handover." : "Order placed. Your cart could not be cleared; check your orders before ordering again.");
         router.push("/my-account?tab=orders");
         setLoading(false);
         return;

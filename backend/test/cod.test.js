@@ -20,7 +20,7 @@ test('COD placement, cancellation and collection',{skip:!process.env.TEST_MONGO_
     const input=body();const results=await Promise.all([placeCod(buyer._id,input),placeCod(buyer._id,input)])
     assert.equal(String(results[0]._id),String(results[1]._id));first=results[0].orders[0]
     assert.equal((await Product.findById(product._id)).stock,1)
-    const order=await Order.findById(first);assert.equal(order.paymentStatus,'unpaid');assert.equal(order.commission,25);assert.equal(order.sellerEarning,475)
+    const order=await Order.findById(first);assert.equal(order.paymentStatus,'unpaid');assert.equal(order.commission,0);assert.equal(order.sellerEarning,500)
     assert.equal(await EmailJob.countDocuments({}),2)
     for(const job of await EmailJob.find({}))assert.match(job.textContent,/Payment is unpaid/)
   })
@@ -46,5 +46,40 @@ test('COD placement, cancellation and collection',{skip:!process.env.TEST_MONGO_
     const input=body();const results=await Promise.allSettled([placeCod(buyer._id,input),placeCod(buyer._id,body())])
     assert.equal(results.filter(x=>x.status==='fulfilled').length,1);assert.equal((await Product.findById(product._id)).stock,0)
     if(results[0].status==='fulfilled')await assert.rejects(placeCod(buyer._id,{...input,shippingAddress:{...input.shippingAddress,city:'Changed'}}),/details changed/)
+  })
+  await t.test('HTTP roles, availability and delivery status cannot bypass collection',async()=>{
+    const express=require('express'),jwt=require('jsonwebtoken')
+    const oldSecret=process.env.JWT_SECRET,oldCod=process.env.COD_ENABLED
+    process.env.JWT_SECRET='isolated-cod-http-test'
+    const app=express();app.use(express.json());app.use('/api/orders',require('../routes/orders'));app.use((e,req,res,next)=>res.status(e.status||500).json({message:e.message}))
+    const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve))
+    try {
+      const request=async(path,method='GET',user=null,payload)=>{
+        const headers={'Content-Type':'application/json'}
+        if(user)headers.Authorization='Bearer '+jwt.sign({id:String(user._id),version:0},process.env.JWT_SECRET)
+        return fetch(`http://127.0.0.1:${server.address().port}/api/orders`+path,{method,headers,body:payload===undefined?undefined:JSON.stringify(payload)})
+      }
+      process.env.COD_ENABLED='false'
+      assert.equal((await (await request('/checkout-options')).json()).cod,false)
+      assert.equal((await request('/cod','POST',buyer,body())).status,503)
+      process.env.COD_ENABLED='true'
+      assert.equal((await request('/cod','POST',null,body())).status,401)
+      assert.equal((await request('/cod','POST',seller,body())).status,403)
+      await Product.updateOne({_id:product._id},{$set:{stock:1}})
+      const response=await request('/cod','POST',buyer,body());assert.equal(response.status,201)
+      const id=(await response.json()).orders[0]
+      assert.equal((await request(`/${id}/cod/collect`,'POST',buyer,{paymentReceived:true,amountPaise:50000})).status,403)
+      assert.equal((await request(`/${id}/status`,'PUT',other,{status:'processing'})).status,403)
+      for(const status of ['processing','shipped'])assert.equal((await request(`/${id}/status`,'PUT',seller,{status})).status,200)
+      assert.equal((await request(`/${id}/status`,'PUT',seller,{status:'delivered'})).status,400)
+      assert.equal((await request(`/${id}/cod/cancel`,'POST',seller,{reason:'Changed mind'})).status,409)
+      const collected=await request(`/${id}/cod/collect`,'POST',seller,{paymentReceived:true,amountPaise:50000})
+      assert.equal(collected.status,200);const result=await collected.json()
+      assert.equal(result.paymentStatus,'paid');assert.equal(result.status,'delivered');assert.equal(result.commission,0);assert.equal(result.sellerEarning,500)
+    }finally{
+      await new Promise(resolve=>server.close(resolve))
+      if(oldSecret===undefined)delete process.env.JWT_SECRET;else process.env.JWT_SECRET=oldSecret
+      if(oldCod===undefined)delete process.env.COD_ENABLED;else process.env.COD_ENABLED=oldCod
+    }
   })
 })

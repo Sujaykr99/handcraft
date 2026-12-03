@@ -4,10 +4,10 @@ Updated 3 December 2026. Scope: the existing HandArt storefront, buyer dashboard
 
 ## Agreed task order
 
-Latest launch choice: online payments plus COD, with 10% HandArt commission on new online orders and 5% on COD; provider charges covered from HandArt’s share, with artisans arranging delivery/extra charges/returns directly before dispatch and buyer acknowledgement. COD is feature-gated; live online order creation stays blocked until Route and seller settlement integration are ready. User reports Route/Linked Accounts are not yet set up. See `backend/FEEDBACK-AND-COD.md`.
+Latest launch choice: online payments plus COD, with 10% HandArt commission on new online orders and 0% on COD; provider charges covered from HandArt’s share, with artisans arranging delivery/extra charges/returns directly before dispatch and buyer acknowledgement. COD is feature-gated; live online order creation stays blocked until Route and seller settlement integration are ready. User reports Route/Linked Accounts are not yet set up. See `backend/FEEDBACK-AND-COD.md`.
 
 - [x] Implemented verified delivered-purchase reviews, buyer ownership/edit/delete, rating summary, pagination and reports. Added purchase-ownership/privacy/concurrency tests.
-- [x] Implemented idempotent COD orders, atomic stock updates, unpaid status, artisan-only pre-shipping cancellation/restock and explicit direct collection/delivery confirmation. Emails distinguish unpaid COD, cancellation and collection. COD fee is recorded as owed after collection, not collected by HandArt.
+- [x] Implemented idempotent COD orders, atomic stock updates, unpaid status, artisan-only pre-shipping cancellation/restock and explicit direct collection/delivery confirmation. Emails distinguish unpaid COD, cancellation and collection. COD has no HandArt fee; the artisan keeps the full product amount.
 - [ ] Enable and test COD on hosted test orders; test product feedback on a delivered paid test order. Do not mark these deployed checks complete from local tests alone.
 - [ ] Activate Razorpay Route, onboard artisan Linked Accounts, implement/test transfers/reversals and then review live online activation. Existing gateway setup cannot deliver the requested direct-artisan settlement on its own.
 
