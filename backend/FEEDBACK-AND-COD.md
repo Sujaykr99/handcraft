@@ -1,5 +1,8 @@
 # Direct artisan orders and product feedback
 
+CURRENT SCOPE (6 December 2026): COD/pay at handover ONLY, 0% commission. Online checkout is hidden and new online orders are disabled by default (ONLINE_PAYMENTS_ENABLED=false). Razorpay activation, bank/KYC and Route payouts are deferred, not COD launch blockers. Prior online-plan entries below are historical. Existing payment reconciliation is retained.
+
+
 User decisions, 3 December 2026: offer online payment plus COD; artisans arrange delivery, any extra delivery charge and returns directly with the buyer before dispatch. Buyers must acknowledge that arrangement. No shipping rate, tax treatment or return period has been invented.
 
 New online orders have a fixed 10% HandArt commission, rounded to the nearest paise per artisan order; the artisan share is the remaining 90% (with paise rounding). COD commission is 0%; the artisan keeps the full product amount. Gateway and Route charges must be covered from HandArt’s share, not deducted again from the artisan share. Legacy COMMISSION_PERCENT values are ignored; historical orders are not rewritten. Recorded seller earnings are not proof of a completed transfer. Commission tax treatment and actual provider pricing remain launch checks.
@@ -28,7 +31,7 @@ Reference: https://razorpay.com/route/
 - Ratings are whole numbers 1â€“5; text is 10â€“1500 characters. Buyers can edit/delete their own review. Public pages show first name only, rating, text, dates and the verified-purchase badge, never email, buyer ID or order ID. Text renders as text, not HTML. Lists are paginated ten per page; averages exclude hidden reviews.
 - Authenticated users may report a review with a reason. Reports are unique per review/reporter and do not automatically hide content; seller complaints cannot automatically erase negative feedback.
 - `npm run ops:status` includes `openReviewReports`. The database owner must inspect reported content, using the `reviewreports` collection and its review reference. Confirm the content before setting the corresponding review's `hidden` field true. Record the reason and resolution in the report and set status resolved. Never delete a review merely because it has a low rating. This release has no admin moderation dashboard or automatic alert system.
-- A hidden review stays hidden if edited. Deletion removes the review; reports may remain for the operator's audit and retention policy. A deleted review can be replaced by its eligible buyer, so repeated abuse needs account-level support action; a ban workflow is not included.
+- A hidden review stays hidden after editing, deletion and reposting. Deletion clears the review text and excludes its score from public results, while retaining the unique buyer/product record and moderation flag. An eligible buyer can replace a deleted visible review; existing report references remain valid. A ban workflow is not included.
 - Hosted test: on a delivered, paid test order use My Account â†’ Orders â†’ Review product; submit, edit, reload, and delete. Confirm a different buyer cannot write without a delivered purchase. Check mobile and keyboard controls.
 
 ## Remaining real-launch decisions

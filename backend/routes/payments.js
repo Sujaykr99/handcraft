@@ -37,6 +37,7 @@ function present(checkout, res) {
 // body: { items: [{ productId, quantity }], shippingAddress: {...} }
 // The price is ALWAYS read from the database, never from the browser.
 router.post('/create-order', protect, buyerOnly, async (req, res, next) => {
+  if(process.env.ONLINE_PAYMENTS_ENABLED!=='true')return res.status(503).json({message:'Online payments are unavailable. Please pay the artisan on delivery or handover.'})
   try {
     if(process.env.RAZORPAY_KEY_ID?.startsWith('rzp_live_'))return res.status(503).json({message:'Live online payments await marketplace settlement setup. Please use COD when available.'})
     if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET ||
@@ -70,6 +71,8 @@ router.post('/create-order', protect, buyerOnly, async (req, res, next) => {
       address[f] = a[f].trim().slice(0, 200)
     }
     if (isStr(a.landmark)) address.landmark = a.landmark.trim().slice(0, 200)
+    if (!/^\d{10}$/.test(address.phone) || !/^\d{6}$/.test(address.pincode))
+      return res.status(400).json({ message: 'Enter a valid 10-digit phone number and 6-digit pincode' })
     if(req.body.deliveryPolicyAccepted!==true)return res.status(400).json({message:'Please acknowledge the artisan delivery and returns arrangement.'})
 
     const attempt = req.body.attempt || crypto.randomUUID()

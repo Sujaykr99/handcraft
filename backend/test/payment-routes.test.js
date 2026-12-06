@@ -8,11 +8,12 @@ const auth = require('../middleware/auth')
 // Real HTTP and signature validation, with database/payment capture boundaries
 // replaced by doubles. No gateway requests, real users or credentials are used.
 test('payment HTTP validation and webhook retries', async t => {
-  const keys = ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET']
+  const keys = ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET', 'ONLINE_PAYMENTS_ENABLED']
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]))
   process.env.RAZORPAY_KEY_ID = 'rzp_test_local'
   process.env.RAZORPAY_KEY_SECRET = 'local-test-only'
   process.env.RAZORPAY_WEBHOOK_SECRET = 'local-webhook-test-only'
+  delete process.env.ONLINE_PAYMENTS_ENABLED
   t.after(() => {
     mock.restoreAll()
     for (const key of keys) {
@@ -80,6 +81,10 @@ test('payment HTTP validation and webhook retries', async t => {
       razorpay_order_id: 'order_test', razorpay_payment_id: 'pay_test', razorpay_signature: 'forged',
     }))).status, 400)
   })
+  await t.test('COD-only default blocks online order creation even with gateway keys',async()=>{
+    assert.equal((await post('/create-order','{}')).status,503)
+    process.env.ONLINE_PAYMENTS_ENABLED='true'
+  })
   await t.test('duplicate product rows cannot bypass quantity limits, including mixed-case IDs', async () => {
     for (const id of ['aaaaaaaaaaaaaaaaaaaaaaaa', 'AAAAAAAAAAAAAAAAAAAAAAAA']) {
       const response = await post('/create-order', JSON.stringify({ items: [
@@ -87,6 +92,14 @@ test('payment HTTP validation and webhook retries', async t => {
       ] }))
       assert.equal(response.status, 400)
       assert.match((await response.json()).message, /Maximum quantity/)
+    }
+  })
+  await t.test('invalid delivery contact is rejected before creating a gateway order',async()=>{
+    const address={fullName:'Test buyer',phone:'9999999999',street:'Test street',city:'City',state:'State',pincode:'123456'}
+    for(const invalid of [{phone:'abc'},{phone:'123456789'},{pincode:'12345'},{pincode:'ABCDEF'}]){
+      const response=await post('/create-order',JSON.stringify({items:[{productId:'aaaaaaaaaaaaaaaaaaaaaaaa',quantity:1}],shippingAddress:{...address,...invalid},deliveryPolicyAccepted:true}))
+      assert.equal(response.status,400)
+      assert.match((await response.json()).message,/phone number/)
     }
   })
 })

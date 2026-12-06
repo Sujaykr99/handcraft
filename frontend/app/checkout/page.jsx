@@ -38,7 +38,7 @@ export default function CheckoutPage() {
   const [form, setForm] = useState({ fullName: user?.name || "", phone: user?.phone || "", street: user?.address || "", city: user?.city || "", state: user?.state || "", pincode: user?.pincode || "", landmark: user?.landmark || "" });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
-  const [method, setMethod] = useState("online");
+  const [method, setMethod] = useState("cod");
   const [deliveryAccepted, setDeliveryAccepted] = useState(false);
   const [options, setOptions] = useState(null);
   const [optionsError, setOptionsError] = useState("");

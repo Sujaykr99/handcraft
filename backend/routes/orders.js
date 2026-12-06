@@ -7,7 +7,7 @@ const { requestCancellation, refundsReady } = require('../utils/refunds')
 const {placeCod,changeCod}=require('../utils/cod')
 const codLimit=require('express-rate-limit')({windowMs:15*60000,limit:10,standardHeaders:true,legacyHeaders:false,message:{message:'Too many COD orders. Please try later.'}})
 
-router.get('/checkout-options',(req,res)=>res.set('Cache-Control','no-store').json({cod:process.env.COD_ENABLED!=='false',online:!!process.env.RAZORPAY_KEY_ID&&!!process.env.RAZORPAY_KEY_SECRET&&process.env.RAZORPAY_KEY_ID.startsWith('rzp_test_'),onlineMode:'test'}))
+router.get('/checkout-options',(req,res)=>res.set('Cache-Control','no-store').json({cod:process.env.COD_ENABLED!=='false',online:false}))
 router.post('/cod',protect,buyerOnly,codLimit,async(req,res)=>{
   if(process.env.COD_ENABLED==='false')return res.status(503).json({message:'Orders are temporarily unavailable.'})
   const result=await placeCod(req.user.id,req.body)

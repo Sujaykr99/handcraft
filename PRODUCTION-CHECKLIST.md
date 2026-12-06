@@ -1,6 +1,9 @@
 # HandArt production checklist
 
-Updated 3 December 2026. Scope: the existing HandArt storefront, buyer dashboard, artisan studio, Express API and MongoDB. A checked local test does not certify a deployed service.
+CURRENT SCOPE (6 December 2026): COD/pay at handover ONLY, 0% commission. Online checkout is hidden and new online orders are disabled by default (ONLINE_PAYMENTS_ENABLED=false). Razorpay activation, bank/KYC and Route payouts are deferred, not COD launch blockers. Prior online-plan entries below are historical. Existing payment reconciliation is retained.
+
+
+Updated 6 December 2026. Scope: the existing HandArt storefront, buyer dashboard, artisan studio, Express API and MongoDB. A checked local test does not certify a deployed service.
 
 ## Agreed task order
 
@@ -102,7 +105,7 @@ Provider reference: https://github.com/razorpay/markdown-docs/blob/master/webhoo
 
 ## Application follow-up
 
-- [ ] Add email verification, password recovery and transactional emails for buyers and artisans. Configure a sender domain and test delivery and expiry.
+- [x] Email verification, password recovery and transactional emails implemented. Sender-domain authentication and hosted recovery acceptance remain pending (see evidence above).
 - [ ] Track individual failed payment attempts and define retention for abandoned checkouts without losing payment reconciliation records.
 - [ ] Complete the move to integer paise for persisted prices and earnings, including migration and reconciliation of historical orders.
 - [ ] Decide and implement seller cancellation, partial refunds for multi-artisan orders, returns, disputes and seller payouts before advertising those services.
@@ -113,7 +116,8 @@ Provider reference: https://github.com/razorpay/markdown-docs/blob/master/webhoo
 - [ ] Configure shared rate limiting if the API runs on multiple instances.
 - [x] FINAL FEATURE implemented locally: verified-purchase product ratings and feedback, with ownership checks, input limits, duplicate prevention and moderation/reporting design. Hosted acceptance remains pending. AI chatbot removed from scope at the user's request.
 - [ ] Confirm rights to publish the reference artwork and product photography. Review the storefront navigation, product metadata, accessibility and dashboard design on staging.
-- [ ] Automate release checks in CI, including an isolated MongoDB replica set, browser smoke tests and dependency audits.
+- [x] CI covers lint/build, isolated replica-set tests and dependency audits.
+- [ ] Add browser smoke checks to CI; existing browser checks were run locally.
 
 ## Local implementation and evidence
 
@@ -134,7 +138,7 @@ Provider reference: https://github.com/razorpay/markdown-docs/blob/master/webhoo
 - [x] Added bounded MongoDB readiness probes shared across concurrent health requests, no-store responses, shutdown draining and process-only liveness.
 - [x] Added request IDs and redacted slow/error logs, plus `npm run ops:status` for read-only operational counts.
 - [x] Read-only hosted audit on 30 November: zero payment-review orders, overdue reservations, failed/review or overdue mail/refund jobs, and negative-stock products.
-- [ ] Configure Render `/health`, external outage alerts and test notification delivery. See `backend/OPERATIONS.md`.
+- [x] User confirmed Render `/health` configured. External outage alerts were declined and remain deferred. See `backend/OPERATIONS.md`.
 - [x] Free manual backup created 2 December 2026 after the user suspended Render. Actual configured database is `test` (earlier `craftstore` label was incorrect). Archive is in the operator's private local HandArtBackups folder, outside Git. Source before/after hashes matched. Isolated restore verified all 6 collections, record hashes and index definitions; no live database writes were performed.
 - [x] Render resumed after backup on 2 December: direct backend and storefront-proxied health endpoints returned 200/healthy; operational audit showed no flagged queues or negative stock.
 - [ ] Off-device encrypted copy and future manual backups remain operator tasks; no automated backup schedule or paid backup service enabled.
@@ -175,3 +179,12 @@ Provider reference: https://github.com/razorpay/markdown-docs/blob/master/webhoo
 - Brevo delivery reached spam in previous hosted tests; authenticated sender-domain setup remains pending.
 - Manual backups remain an operator task. Further production follow-ups above remain open; this handover is not a claim that every launch requirement is complete.
 - Unrelated image deletions and root package.json were not included in the release.
+
+## Current audit - 6 December 2026
+
+- GitHub upload succeeded after the earlier Windows error; branch codex/product-feedback at d40ea9a passed CI (run 47050785618). Merge into main and hosted acceptance remain pending.
+- Latest local fixes prevent hidden-review deletion/repost bypass and reject invalid online-checkout phone/pincode before contacting the gateway.
+- Backend and frontend runtime dependency audits report zero vulnerabilities.
+- The owner will commit and push subsequent changes; no new commit, merge or deployment performed during this audit.
+
+- Validation: after starting the isolated local MongoDB replica set, all 54 backend tests passed with zero skips/failures. Initial database connection failures were local test setup failures. No production database or payment writes were made.
