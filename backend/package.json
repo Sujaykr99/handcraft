@@ -20,6 +20,8 @@
     "start": "node server.js",
     "test": "node --test test/*.test.js",
     "ops:status": "node scripts/ops-status.js",
+    "ops:monitor": "node scripts/ops-monitor.js",
+    "backup:create": "node scripts/backup-create.js",
     "dev": "node --watch server.js"
   },
   "keywords": [],

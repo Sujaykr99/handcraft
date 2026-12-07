@@ -1,0 +1,10 @@
+const {test}=require('node:test'),assert=require('node:assert/strict')
+const {checkHealth,operationalChecks}=require('../utils/operationalChecks')
+test('monitor detects API failures and reports only operational counts',async()=>{
+  assert.equal(await checkHealth('unused',async()=>({ok:true,json:async()=>({ok:true})})),true)
+  assert.equal(await checkHealth('unused',async()=>({ok:false,json:async()=>({ok:true})})),false)
+  assert.equal(await checkHealth('unused',async()=>{throw new Error('private details')}),false)
+  const report=await operationalChecks({collection:()=>({countDocuments:async()=>2})})
+  assert.equal(report.emailNeedsReview,2);assert.equal(report.overdueCod,2)
+  assert.ok(Object.values(report).every(v=>typeof v==='number'))
+})

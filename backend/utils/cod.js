@@ -32,6 +32,8 @@ async function placeCod(buyer,body) {
     if(!Number.isSafeInteger(amount)||amount<100)throw bad('Invalid order amount')
     if(body.expectedAmount!==amount)throw conflict('A price changed. Refresh your cart.')
     const docs=[...groups].map(([seller,items])=>{const paise=items.reduce((sum,i)=>sum+Math.round(i.price*100)*i.quantity,0);const {commissionPaise,sellerPaise}=splitAmount(paise,'cod');return {buyer,seller,items,totalAmount:paise/100,commission:commissionPaise/100,sellerEarning:sellerPaise/100,checkoutId:body.attempt,paymentMethod:'cod',paymentStatus:'unpaid',status:'confirmed',shippingAddress:address,deliveryPolicyVersion:POLICY,deliveryPolicyAcceptedAt:new Date()}})
+    const policy=require('./codExpiry').expiryPolicy()
+    if(policy){const now=Date.now();for(const doc of docs){doc.codExpiresAt=new Date(now+policy.expire*3600000);doc.codRemindAt=new Date(now+policy.remind*3600000)}}
     await reserve(docs.flatMap(d=>d.items),session)
     const orders=await Order.insertMany(docs,{session})
     const [checkout]=await CodCheckout.create([{...lookup,fingerprint,orders:orders.map(o=>o._id),amount}],{session})

@@ -58,3 +58,20 @@ References:
 - https://www.mongodb.com/docs/atlas/backup-restore-cluster/
 - https://www.mongodb.com/docs/database-tools/mongodump/
 - https://www.mongodb.com/docs/database-tools/mongorestore/
+
+
+## Pending local security release — 7 December 2026
+
+These changes are implemented and tested locally; they have not been committed or deployed by the assistant.
+
+- Verified buyer email is required to place COD orders. Existing accounts can request a verification link from account security or checkout.
+- New confirmed/unpaid COD orders get a 24-hour reminder and expire after 48 hours if the artisan has not started processing. Cancellation restores stock transactionally once. Processing/shipped orders and legacy orders without a deadline do not expire. The worker runs inside the API; a sleeping/stopped Render instance delays reminders and expiry until it resumes.
+- Review moderation is at `/admin/reviews`. Access requires a verified website account whose exact email appears in `ADMIN_EMAILS`. Configure `ADMIN_EMAILS=sujaykrsingh999@gmail.com` in Render. The last read-only check found no website account with that email: create and verify it before using the panel. Moderation is audited; hiding is enforced by the server.
+- Set `COD_EXPIRY_HOURS=48` and `COD_REMINDER_HOURS=24` in Render (also the defaults). Existing Brevo configuration remains required for reminders.
+- An external monitoring script checks API health, database access, overdue jobs/COD, server-error counts and review reports. Configure `OPS_ALERT_EMAIL=sujaykrsingh999@gmail.com` on the monitoring machine, along with the existing database and Brevo settings. Run `npm run ops:monitor` from backend for one check, or `npm run ops:monitor -- --watch` for continuous checks. It is NOT scheduled or running continuously yet. A laptop must remain on with this process running; no alerts can be sent after it closes. Alert attempts are limited to one per hour. A stale monitor lock may only be removed after confirming the previous process is stopped.
+- Encrypted copy of the **2 December** backup: `C:\HandArtBackups\handart-test-2026-12-02.archive.gz.enc`. Key: `C:\HandArtPrivate\backup.key`. Encryption/decryption hashes matched; this is not a fresh database snapshot. Keep the key private and recoverable separately. Both are on this computer, so this does not protect against loss of the C drive. Off-device copying remains pending.
+- For a fresh manual backup, prepare a private mongodump YAML config outside the repository, arrange a maintenance window stopping all writers, then use `npm run backup:create -- --config PRIVATE_YAML --tools DATABASE_TOOLS_BIN --directory C:/HandArtBackups --key-file C:/HandArtPrivate/backup.key --database test --writers-stopped`. Resume the API afterward and test restore in an isolated database. The flag is an operator assertion, not an automatic suspension. The tool verifies encryption round-trip; database restore is a separate check.
+
+Validation: all 61 backend tests passed against an isolated local replica set, with no skips. Frontend lint and production build passed. Mocked mobile browser checks covered Buy Now COD totals/items, unchanged saved cart, invalid and unavailable selections, account navigation, contact email styling and both cancellation/acceptance of sign-out confirmation. No real orders or emails were created by these browser checks.
+
+Storefront changes: Woodwork/Candles use bundled SVG illustrations; Buy Now selects only that product and quantity, keeps the saved cart, and retains server-side amount/stock validation. Navbar names open the relevant account/profile. Explicit Sign Out asks for confirmation. Contact artisan is a prominent email button. Checkout remains COD only with 0% commission under the approved production settings.

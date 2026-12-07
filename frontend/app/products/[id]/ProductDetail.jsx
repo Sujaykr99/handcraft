@@ -25,8 +25,8 @@ const placeholderImgs = {
   Textiles: "https://images.unsplash.com/photo-1605000797499-95a51c5269ae?w=800&q=80",
   Jewellery: "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=800&q=80",
   Paintings: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=800&q=80",
-  Woodwork: "https://images.unsplash.com/photo-1481009137526-5a453fdd1f65?w=800&q=80",
-  Candles: "https://images.unsplash.com/photo-1602607144655-c63d4d47f86a?w=800&q=80",
+  Woodwork: "/crafts/woodwork.svg",
+  Candles: "/crafts/candles.svg",
   Baskets: "https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=800&q=80",
   Leather: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=800&q=80",
 };
@@ -55,6 +55,10 @@ export default function ProductDetailPage({ product }) {
       return;
     }
     addToCart({ _id: product._id, title: product.title, price: product.price, image: images[0], stock: product.stock }, quantity);
+  };
+
+  const handleBuyNow = () => {
+    router.push(`/checkout?buyNow=${encodeURIComponent(product._id)}&quantity=${quantity}`);
   };
 
   return (
@@ -170,7 +174,7 @@ export default function ProductDetailPage({ product }) {
             </div>
 
             {/* Quantity & Add to Cart */}
-            {inStock && !isOwner && (
+            {inStock && !isOwner && (!user || user.role === "buyer") && (
               <div style={{ display: "flex", gap: "1rem", alignItems: "center", flexWrap: "wrap", marginBottom: "1.5rem" }}>
                 <div style={{ display: "flex", alignItems: "center", border: `1px solid ${borderColor}`, borderRadius: "0.75rem", overflow: "hidden" }}>
                   <button
@@ -217,10 +221,13 @@ export default function ProductDetailPage({ product }) {
                   variant="primary"
                   style={{ flex: 1, minWidth: "200px" }}
                 >
-                  Add to Collection
+                  Add to Cart
                 </Button>
 
+                <Button onClick={handleBuyNow} size="lg" variant="outline" style={{ flex: 1, minWidth: "160px" }}>Buy Now</Button>
+
                 <button
+                  aria-label="Save to wishlist"
                   onClick={() => toggleWishlist(product._id)}
                   style={{
                     width: "52px",
@@ -251,7 +258,7 @@ export default function ProductDetailPage({ product }) {
               </div>
             )}
 
-            {!inStock && !isOwner && (
+            {!inStock && !isOwner && (!user || user.role === "buyer") && (
               <div style={{ marginBottom: "1.5rem", padding: "1rem", background: "rgba(159,64,45,0.06)", borderRadius: "0.75rem" }}>
                 <p style={{ fontFamily: C.sans, fontSize: "0.82rem", color: C.primary, fontWeight: 500 }}>This item is currently sold out.</p>
               </div>

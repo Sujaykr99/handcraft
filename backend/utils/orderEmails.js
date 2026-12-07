@@ -16,6 +16,8 @@ function buildOrderEmail(order, audience, buyer, artisan, refunded = false, even
     `${refunded ? 'Refund amount' : 'Order total'}: ${money(order.totalAmount)}`,
     `Artisan: ${artisan?.name || 'HandArt artisan'}`,
   ]
+  if(event==='reminder')lines.push(`Reminder: the artisan must start processing this order before ${new Date(order.codExpiresAt).toISOString()}. Otherwise it will be cancelled automatically and stock released. No payment has been collected.`)
+  else if(cod&&order.codExpiresAt&&event==='order')lines.push(`The artisan must start processing before ${new Date(order.codExpiresAt).toISOString()}; otherwise this unpaid order expires automatically.`)
   if(cod)lines.push(event==='collected'?'Payment recorded as collected directly by the artisan. HandArt did not collect this money.':event==='cancelled'?`Cancellation reason: ${order.cancellationReason||''}`:'Payment is unpaid. Pay the artisan directly at delivery or handover.')
   if(cod&&sellerMail&&event!=='cancelled'&&Number(order.commission)>0)lines.push(`HandArt fee of ${money(order.commission)} is owed separately after collection. It is not automatically deducted or recorded as paid to HandArt. Your share after this fee: ${money(order.sellerEarning)}.`)
   if(!refunded&&event==='order')lines.push('The artisan will contact you to agree delivery, any delivery charge, and returns before dispatch. Product total excludes any separately agreed delivery charge.')
@@ -37,7 +39,7 @@ function buildOrderEmail(order, audience, buyer, artisan, refunded = false, even
     if (url.protocol === 'https:' || (process.env.NODE_ENV !== 'production' && url.protocol === 'http:')) origin = url.origin
   } catch { /* use the storefront's fixed public origin */ }
   const link = origin + (sellerMail ? `/studio/orders/${order._id}` : '/my-account?tab=orders')
-  const subject = event==='cancelled'?`COD order #${id} cancelled | HandArt`:event==='collected'?`COD payment collected for #${id} | HandArt`:refunded ? `Refund processed for order #${id} | HandArt` : sellerMail ? `New ${cod?'COD':'paid'} order #${id} | HandArt` : `Order #${id} confirmed | HandArt`
+  const subject = event==='reminder'?`Action needed for COD order #${id} | HandArt`:event==='cancelled'?`COD order #${id} cancelled | HandArt`:event==='collected'?`COD payment collected for #${id} | HandArt`:refunded ? `Refund processed for order #${id} | HandArt` : sellerMail ? `New ${cod?'COD':'paid'} order #${id} | HandArt` : `Order #${id} confirmed | HandArt`
   const footer = 'This is an automatic order update from HandArt. Check your account for the latest order status.'
   return {
     subject,

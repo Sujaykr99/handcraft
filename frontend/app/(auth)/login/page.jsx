@@ -51,9 +51,11 @@ export default function LoginPage() {
     try {
       const data = await apiRequest("/api/auth/login", "POST", { email, password });
       localStorage.removeItem("token");
-      setUser({ _id: data._id, name: data.name, email: data.email, role: data.role });
+      setUser({ _id: data._id, name: data.name, email: data.email, role: data.role, emailVerifiedAt: data.emailVerifiedAt });
       showToast(`Welcome back, ${data.name.split(" ")[0]}!`);
-      router.push(data.role === "artisan" ? "/studio" : "/");
+      const next = new URLSearchParams(window.location.search).get("next");
+      const checkout = next && /^\/checkout(?:\?|$)/.test(next) ? next : "/";
+      router.push(data.role === "artisan" ? "/studio" : checkout);
     } catch (err) {
       showToast(err.message, "error");
     } finally {

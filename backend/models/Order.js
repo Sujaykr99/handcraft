@@ -33,6 +33,9 @@ const orderSchema = new mongoose.Schema({
   deliveryPolicyAcceptedAt: Date,
   collectedAt: Date,
   collectedBy: mongoose.Schema.Types.ObjectId,
+  codExpiresAt: Date,
+  codRemindAt: Date,
+  codReminderQueuedAt: Date,
   refundStatus: { type: String, enum: ['none','queued','pending','processed','failed','review'], default: 'none' },
   refundedAmount: { type: Number, default: 0 }, // rupees, original order amounts retained for audit
   cancelledAt: Date,
@@ -51,4 +54,5 @@ const orderSchema = new mongoose.Schema({
   }
 }, { timestamps: true })
 
+orderSchema.index({paymentMethod:1,status:1,paymentStatus:1,codExpiresAt:1})
 module.exports = mongoose.model('Order', orderSchema)

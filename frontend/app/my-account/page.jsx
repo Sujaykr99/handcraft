@@ -28,8 +28,8 @@ const placeholderImgs = {
   Textiles: "https://images.unsplash.com/photo-1605000797499-95a51c5269ae?w=500&q=80",
   Jewellery: "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=500&q=80",
   Paintings: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=500&q=80",
-  Woodwork: "https://images.unsplash.com/photo-1481009137526-5a453fdd1f65?w=500&q=80",
-  Candles: "https://images.unsplash.com/photo-1602607144655-c63d4d47f86a?w=500&q=80",
+  Woodwork: "/crafts/woodwork.svg",
+  Candles: "/crafts/candles.svg",
   Baskets: "https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=500&q=80",
   Leather: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=500&q=80",
 };
@@ -231,7 +231,7 @@ export default function MyAccountPage() {
               ))}
             </nav>
 
-            <Button onClick={logout} variant="ghost" fullWidth style={{ marginTop: "1.5rem" }}>
+            <Button onClick={() => { if (window.confirm("Sign out of HandArt?")) logout(); }} variant="ghost" fullWidth style={{ marginTop: "1.5rem" }}>
               Sign Out
             </Button>
           </div>
@@ -261,7 +261,7 @@ export default function MyAccountPage() {
                   <p style={{ color: muted, marginBottom: 0 }}>Ship to: {order.shippingAddress?.city || "Address unavailable"}</p>
                   <RefundNotice order={order}/>
                   {order.paymentMethod === "cod" && <p style={{ color: muted }}>{order.status === "cancelled" ? `COD order cancelled: ${order.cancellationReason || "Contact the artisan for details"}. No online payment was taken.` : order.paymentStatus === "paid" ? "The artisan recorded your direct payment as received." : "Pay the artisan directly at delivery or handover. Agree delivery charges and returns with them before dispatch."}</p>}
-                  {order.seller?.email && <p><a href={`mailto:${order.seller.email}`} style={{ textDecoration: "underline" }}>Contact artisan: {order.seller.name || "seller"}</a></p>}
+                  {order.seller?.email && <p><a href={`mailto:${order.seller.email}`} style={{ display: "inline-flex", alignItems: "center", marginTop: "1rem", padding: ".8rem 1.2rem", borderRadius: "999px", background: "#9f402d", color: "#fff", fontWeight: 600, textDecoration: "none" }}>Contact artisan: {order.seller.name || "seller"}</a></p>}
                   {order.status === "delivered" && order.paymentStatus === "paid" && (order.items || []).map((item, i) => {
                     const productId = typeof item.product === "string" ? item.product : item.product?._id;
                     return productId ? <p key={`review-${i}`}><Link style={{ textDecoration: "underline" }} href={`/products/${productId}#reviews`}>Review {item.title || "this product"}</Link></p> : null;

@@ -27,8 +27,8 @@ const placeholderImgs = {
   Textiles: "https://images.unsplash.com/photo-1605000797499-95a51c5269ae?w=500&q=80",
   Jewellery: "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=500&q=80",
   Paintings: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=500&q=80",
-  Woodwork: "https://images.unsplash.com/photo-1481009137526-5a453fdd1f65?w=500&q=80",
-  Candles: "https://images.unsplash.com/photo-1602607144655-c63d4d47f86a?w=500&q=80",
+  Woodwork: "/crafts/woodwork.svg",
+  Candles: "/crafts/candles.svg",
   Baskets: "https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=500&q=80",
   Leather: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=500&q=80",
 };

@@ -61,6 +61,8 @@ test('COD placement, cancellation and collection',{skip:!process.env.TEST_MONGO_
       }
       process.env.COD_ENABLED='false'
       assert.equal((await (await request('/checkout-options')).json()).cod,false)
+      assert.equal((await request('/cod','POST',buyer,body())).status,403)
+      await User.updateOne({_id:buyer._id},{$set:{emailVerifiedAt:new Date()}})
       assert.equal((await request('/cod','POST',buyer,body())).status,503)
       process.env.COD_ENABLED='true'
       assert.equal((await request('/cod','POST',null,body())).status,401)

@@ -20,7 +20,11 @@ const allowedOrigins = [
 ]
 
 app.use(helmet())
-app.use(require('./utils/requestLogging').requestLogging())
+app.use(require('./utils/requestLogging').requestLogging({record:async()=>{
+  if(require('mongoose').connection.readyState!==1)return
+  const minute=new Date(Math.floor(Date.now()/60000)*60000)
+  await require('./models/OperationalMetric').updateOne({_id:minute.toISOString()},{$inc:{count:1},$setOnInsert:{occurredAt:minute,expiresAt:new Date(+minute+86400000)}},{upsert:true,maxTimeMS:2000})
+}}))
 const health = require('./utils/health').createHealthCheck(require('mongoose').connection)
 app.get(['/health','/api/health'], health.handler)
 app.get('/live', (req,res) => res.set('Cache-Control','no-store').json({ok:true}))
@@ -62,6 +66,7 @@ app.use('/api/payments', require('./routes/payments'))
 app.use('/api/bag', require('./routes/bag'))
 app.use('/api/users', require('./routes/users'))
 app.use('/api/reviews', require('./routes/reviews'))
+app.use('/api/admin', require('./routes/admin'))
 
 app.get('/', (req, res) => res.json({ message: 'Craft Store API is running' }))
 
@@ -91,6 +96,9 @@ connectDB().then(async () => {
   await require('./models/Review').init()
   await require('./models/ReviewReport').init()
   await require('./models/CodCheckout').init()
+  await require('./models/ModerationAction').init()
+  await require('./models/OperationalMetric').init()
+  await require('./models/Order').init()
   const stopRefundWorker = require('./utils/refunds').startRefundWorker()
   const { startEmailWorker, emailReady } = require('./utils/emailWorker')
   if (process.env.ORDER_EMAILS_ENABLED === 'true' && !emailReady())
@@ -101,7 +109,7 @@ connectDB().then(async () => {
   const sweep = async () => {
     if (running) return
     running = true
-    try { await expireReservations() }
+    try { await expireReservations(); await require('./utils/codExpiry').sweepCodOrders() }
     catch (error) { console.error('Reservation expiry failed', error.name) }
     finally { running = false }
   }

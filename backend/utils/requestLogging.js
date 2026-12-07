@@ -1,5 +1,5 @@
 const {randomUUID}=require('node:crypto')
-function requestLogging({write=entry=>console.error(JSON.stringify(entry)),slowMs=5000}={}) {
+function requestLogging({write=entry=>console.error(JSON.stringify(entry)),record=()=>{},slowMs=5000}={}) {
   return (req,res,next)=>{
     const started=performance.now()
     const requestId=randomUUID() // Never trust an incoming request ID.
@@ -12,6 +12,7 @@ function requestLogging({write=entry=>console.error(JSON.stringify(entry)),slowM
       const group=/^\/api\/(auth|products|orders|payments|bag|users)(?:\/|$)/.exec(req.originalUrl || '')?.[1] || 'other'
       write({event:res.statusCode>=500?'request_failed':'request_slow',requestId,group,
         method:['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS'].includes(req.method)?req.method:'OTHER',status:res.statusCode,durationMs})
+      if(res.statusCode>=500)Promise.resolve().then(()=>record()).catch(()=>{})
     })
     next()
   }

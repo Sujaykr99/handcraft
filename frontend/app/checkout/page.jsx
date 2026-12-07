@@ -7,6 +7,7 @@ import { apiRequest } from "@/lib/api";
 import { loadRazorpay } from "@/lib/razorpay";
 import { useApp } from "@/context/AppContext";
 import Button from "@/components/ui/Button";
+import EmailVerification from "@/components/EmailVerification";
 import { Input } from "@/components/ui/Input";
 
 const C = {
@@ -32,10 +33,32 @@ const FIELDS = [
 const rupees = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
 
 export default function CheckoutPage() {
-  const { user, authReady, cart, cartTotal, clearCart, showToast, darkMode } = useApp();
+  const { user, authReady, cart: savedCart, cartTotal: savedCartTotal, clearCart, showToast, darkMode } = useApp();
   const { bagReady, bagError, refreshBag } = useApp();
   const router = useRouter();
   const [form, setForm] = useState({ fullName: user?.name || "", phone: user?.phone || "", street: user?.address || "", city: user?.city || "", state: user?.state || "", pincode: user?.pincode || "", landmark: user?.landmark || "" });
+  const [direct, setDirect] = useState(null);
+  const [directReady, setDirectReady] = useState(false);
+  const [directError, setDirectError] = useState("");
+  useEffect(() => {
+    let active = true;
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("buyNow");
+    if (!params.has("buyNow")) { setDirectReady(true); return; }
+    const quantity = Number(params.get("quantity") || 1);
+    if (!/^[a-f0-9]{24}$/i.test(id || "") || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99) {
+      setDirectError("Invalid Buy Now selection. Please select the product again."); setDirectReady(true); return;
+    }
+    apiRequest(`/api/products/${id}`).then(product => {
+      if (!active) return;
+      if (product.stock < quantity) throw new Error("This quantity is no longer available. Please select the product again.");
+      setDirect({ ...product, quantity, image: product.images?.[0] || product.image });
+    }).catch(error => { if (active) setDirectError(error.message); })
+      .finally(() => { if (active) setDirectReady(true); });
+    return () => { active = false; };
+  }, []);
+  const cart = direct ? [direct] : savedCart;
+  const cartTotal = direct ? direct.price * direct.quantity : savedCartTotal;
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [method, setMethod] = useState("cod");
@@ -58,12 +81,13 @@ export default function CheckoutPage() {
   const page = { background: bg, minHeight: "100vh", padding: "6rem 2rem", display: "flex", justifyContent: "center" };
   const note = { fontFamily: C.sans, fontSize: "0.9rem", color: muted, textAlign: "center" };
 
-  if (!authReady) return <div style={page}><p style={note}>Loading…</p></div>;
+  if (directError) return <div style={page}><p role="alert">{directError} <Link href="/products">Back to collection</Link></p></div>;
+  if (!directReady || !authReady) return <div style={page}><p style={note}>Loading…</p></div>;
 
   if (!user) {
     return (
       <div style={page}>
-        <p style={note}>Please <Link href="/login" style={{ color: C.primary }}>sign in</Link> to check out.</p>
+        <p style={note}>Please <Link href={`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`} style={{ color: C.primary }}>sign in</Link> to check out.</p>
       </div>
     );
   }
@@ -76,7 +100,8 @@ export default function CheckoutPage() {
     );
   }
 
-  if (user?.role === "buyer" && !bagReady) return <div style={{padding:"8rem 2rem"}} role="status">{bagError || "Loading your cart…"} {bagError && <button onClick={refreshBag}>Retry</button>}</div>;
+  if (!user.emailVerifiedAt) return <div style={page}><div style={{maxWidth:600,width:"100%"}}><h1>Verify your email before ordering</h1><p>Open the verification link in your email, then refresh this page. Your cart is saved.</p><EmailVerification /><button onClick={() => window.location.reload()}>I verified my email — refresh</button></div></div>;
+  if (user?.role === "buyer" && !direct && !bagReady) return <div style={{padding:"8rem 2rem"}} role="status">{bagError || "Loading your cart…"} {bagError && <button onClick={refreshBag}>Retry</button>}</div>;
 
   if (cart.length === 0) {
     return (
@@ -130,7 +155,7 @@ export default function CheckoutPage() {
       );
 
       if (method === "cod") {
-        const cleared = await clearCart();
+        const cleared = direct ? true : await clearCart();
         // Preserve the attempt if cart cleanup fails so retrying the unchanged
         // cart returns this order rather than allocating stock a second time.
         if (cleared) sessionStorage.removeItem("checkoutAttempt");
@@ -154,7 +179,7 @@ export default function CheckoutPage() {
           try {
             await apiRequest("/api/payments/verify", "POST", response, token);
             sessionStorage.removeItem("checkoutAttempt");
-            await clearCart();
+            if (!direct) await clearCart();
             showToast("Payment successful! Your order is confirmed.");
           } catch {
             showToast("We could not confirm your payment yet. Check your orders before paying again.", "info");
@@ -224,6 +249,7 @@ export default function CheckoutPage() {
               {!options && <p role="status">{optionsError || "Loading payment options…"}</p>}
               {options && !options.online && !options.cod && <p role="alert">Checkout is temporarily unavailable.</p>}
             </fieldset>
+            {options?.codAcceptanceHours && <p>If the artisan does not start processing within {options.codAcceptanceHours} hours, your unpaid order will automatically be cancelled.</p>}
             <label style={{ display: "flex", alignItems: "flex-start", gap: ".75rem", lineHeight: 1.6 }}><input type="checkbox" required checked={deliveryAccepted} onChange={e => setDeliveryAccepted(e.target.checked)} style={{ marginTop: ".35rem", flexShrink: 0 }} /><span>I understand the artisan will contact me to agree delivery, any delivery charge, and returns before dispatch. Delivery charges are not included in this product total.</span></label>
             <Button type="submit" disabled={loading || !options?.[method]} fullWidth size="lg" loading={loading}>
               {loading ? "Please wait…" : method === "cod" ? `Place order · ${rupees(cartTotal)} due at handover` : `Pay ${rupees(cartTotal)}`}
@@ -241,6 +267,7 @@ export default function CheckoutPage() {
           <h2 style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "1.5rem", fontWeight: 400, color: text, marginBottom: "1.25rem" }}>
             Your order
           </h2>
+          {direct && <p style={{ color: muted, marginBottom: "1rem" }}>Buy Now · Only this item. Your cart stays saved.</p>}
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             {cart.map((item) => (
               <div key={item._id} style={{ display: "flex", gap: "0.9rem", alignItems: "center" }}>

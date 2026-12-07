@@ -23,9 +23,6 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", fn);
   }, []);
 
-  const handleLogout = () => {
-    logout();
-  };
 
   const dm = darkMode;
   const bg = scrolled
@@ -287,10 +284,9 @@ export default function Navbar() {
                 My Account
               </Link>
             )}
-            <button
-              onClick={handleLogout}
-              aria-label={`Sign out ${user.name || "of your account"}`}
-              title="Sign out"
+            <Link
+              href={isArtisan ? "/studio/profile" : "/my-account"}
+              title="Open your account"
               style={{
                 fontFamily: C.sans,
                 fontSize: "0.75rem",
@@ -302,7 +298,8 @@ export default function Navbar() {
               }}
             >
               {user.name?.split(" ")[0]}
-            </button>
+            </Link>
+            <button onClick={() => { if (window.confirm("Sign out of HandArt?")) logout(); }} style={{ fontSize: ".75rem", color: linkColor, cursor: "pointer" }}>Sign Out</button>
           </div>
         ) : (
           <div style={{ display: "flex", gap: "1rem", fontFamily: C.sans, fontSize: "0.75rem" }}>
