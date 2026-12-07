@@ -9,8 +9,8 @@ const categories = [
   { name: "Jewellery", image: "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=400&q=80", href: "/products?category=Jewellery" },
   { name: "Textiles", image: "https://images.unsplash.com/photo-1605000797499-95a51c5269ae?w=400&q=80", href: "/products?category=Textiles" },
   { name: "Paintings", image: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=400&q=80", href: "/products?category=Paintings" },
-  { name: "Woodwork", image: "/crafts/woodwork.svg", href: "/products?category=Woodwork" },
-  { name: "Candles", image: "/crafts/candles.svg", href: "/products?category=Candles" },
+  { name: "Woodwork", image: "/crafts/woodwork.jpg", href: "/products?category=Woodwork" },
+  { name: "Candles", image: "/crafts/candles.jpg", href: "/products?category=Candles" },
 ];
 
 
