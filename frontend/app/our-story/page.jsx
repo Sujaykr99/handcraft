@@ -1,83 +1,77 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import styles from "./story.module.css";
 
-const postcards = [
-  { title: "Written in wood", category: "Woodwork", image: "/crafts/woodwork.jpg", alt: "Hands carving a hummingbird and flowers into wood", label: "A note from the workshop", message: "A line becomes a leaf. A patient cut becomes a wing. We love the small decisions a maker leaves in a piece — details that invite you to look a little closer.", sign: "For the spaces you call home" },
-  { title: "Threads of belonging", category: "Textiles", image: "/crafts/Kantha of Bengal (1).jpg", alt: "Decorative textile with detailed stitching", label: "A note in every stitch", message: "Cloth can hold colour, memory and a sense of home. HandArt brings textile makers and curious collectors together, so the conversation can continue beyond the finished piece.", sign: "For stories worth keeping" },
-  { title: "Little rituals of light", category: "Candles", image: "/crafts/candles.jpg", alt: "Lit candles in handmade leaf-decorated holders", label: "A note for everyday moments", message: "Some things make an ordinary evening feel special. A warm glow, a favourite corner, a thoughtfully made object. There is room for craft in the little rituals, too.", sign: "For a slower kind of evening" },
+const crafts = [
+  { id: "kantha", name: "Kantha", region: "West Bengal", detail: "Running stitches, embroidered motifs and stories carried in cloth. This postcard celebrates the textile traditions of Bengal.", category: "Textiles" },
+  { id: "blue-pottery", name: "Blue Pottery", region: "Rajasthan", detail: "Floral patterns in cobalt blue bring this illustrated postcard of Jaipur’s pottery tradition to life.", category: "Pottery" },
+  { id: "madhubani", name: "Madhubani Painting", region: "Bihar", detail: "Nature, daily life and sacred stories meet in the richly patterned visual language of Mithila.", category: "Paintings" },
+  { id: "chikankari", name: "Chikankari", region: "Uttar Pradesh", detail: "Delicate white embroidery and floral details are at the heart of this postcard celebrating Lucknow’s craft tradition.", category: "Textiles" },
+  { id: "bidriware", name: "Bidriware", region: "Karnataka", detail: "Silver inlay against dark metal creates the striking contrast celebrated in this illustration of Bidar’s metalwork.", category: null },
+  { id: "longpi", name: "Longpi Pottery", region: "Manipur", detail: "Dark hand-shaped vessels and cane details take centre stage in this postcard celebrating Longpi pottery.", category: "Pottery" },
+  { id: "dhokra", name: "Dhokra Art", region: "Odisha", detail: "Figures, animals and folk motifs bring lost-wax metal casting to life. This postcard focuses on Odisha, one of the regions where Dhokra is practised.", category: null },
+  { id: "pashmina", name: "Pashmina", region: "Jammu & Kashmir", detail: "Fine woven wool, rich patterns and mountain landscapes come together in this postcard inspired by Kashmir’s shawl-making tradition.", category: "Textiles" },
 ];
 
+function Postcard({ craft, close }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    const trigger = document.activeElement;
+    const overflow = document.body.style.overflow;
+    dialog.showModal();
+    document.body.style.overflow = "hidden";
+    return () => { dialog.close(); document.body.style.overflow = overflow; trigger?.focus(); };
+  }, []);
+  return <dialog ref={ref} className={styles.dialog} aria-labelledby="postcard-title" onCancel={close} onClick={event => { if (event.target === event.currentTarget) close(); }}>
+    <div className={styles.dialogBody}>
+      <button className={styles.close} onClick={close} aria-label="Close postcard" autoFocus>×</button>
+      <img src={`/story/${craft.id}.webp`} alt={`${craft.name}: illustrated postcard of ${craft.region}`} width="1000" height="1333" />
+      <div className={styles.dialogCopy}><p className={styles.eyebrow}>A postcard from {craft.region}</p><h2 id="postcard-title">{craft.name}</h2><p>{craft.detail}</p><p className={styles.fine}>An illustrated celebration of craft, not a product listing.</p><Link className={styles.button} href={craft.category ? `/products?category=${craft.category}` : "/products"}>Explore {craft.category?.toLowerCase() || "the collection"} ↗</Link></div>
+    </div>
+  </dialog>;
+}
+
 export default function OurStoryPage() {
-  const { user, darkMode } = useApp();
+  const { darkMode } = useApp();
   const reduce = useReducedMotion();
-  const [opened, setOpened] = useState(null);
-  const reveal = { initial: false, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, amount: .15 } };
+  const [selected, setSelected] = useState(null);
   return <article className={`${styles.story} ${darkMode ? styles.night : ""}`}>
-    <section className={styles.hero} aria-labelledby="story-title">
-      <div className={styles.heroBorder} aria-hidden="true" />
-      <div className={styles.heroCopy}>
-        <p className={styles.eyebrow}>HandArt · Our story</p>
-        <h1 id="story-title">Made by hands.<br/><em>Carried by stories.</em></h1>
-        <p className={styles.intro}>A meeting place for the makers, the keepers, and the beautifully curious. Discover the human touch behind the things we bring home.</p>
-        <a className={styles.creamButton} href="#postcards">Open a postcard <span aria-hidden="true">↗</span></a>
-        <span className={styles.heroNote}>From a maker’s hands to your everyday.</span>
-      </div>
-      <div className={styles.collage} aria-label="A scrapbook of craft">
-        <div className={styles.pattern} aria-hidden="true" />
-        <motion.figure className={styles.mainPhoto} initial={false} animate={reduce ? {} : { rotate: [-3, -1, -3] }} transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}>
-          <img src="/crafts/woodwork.jpg" alt="A maker carving floral details into wood" fetchPriority="high" width="689" height="555" />
-          <figcaption>The beauty is in the making.</figcaption>
-        </motion.figure>
-        <figure className={styles.smallPhoto}><img src="/crafts/weaver.jpg" alt="An artisan at a spinning wheel" width="736" height="736"/><figcaption>Hands. Heart. Heritage.</figcaption></figure>
-        <div className={styles.seal} aria-hidden="true">THE<br/><strong>H</strong><br/>HUMAN TOUCH</div>
-        <div className={styles.postmark} aria-hidden="true">HANDART<br/><span>WITH LOVE · INDIA</span></div>
+    <header className={styles.titleBar}><span>THE HANDART JOURNAL</span><p>Our story</p><span>HANDS · HERITAGE · HOME</span></header>
+    <section className={styles.hero} aria-labelledby="story-heading">
+      <div className={styles.heroWords}><p className={styles.eyebrow}>The art of making</p><h1 id="story-heading" lang="hi">कारीगरी</h1><p className={styles.translation}>Karigari / craftsmanship</p><p className={styles.definition}>An idea, shaped by hand.<br/>A tradition, carried with care.</p><a href="#craft-map" className={styles.textLink}>Begin the journey <span aria-hidden="true">↓</span></a></div>
+      <div className={styles.collage}>
+        <motion.figure className={styles.artPhoto} initial={false} animate={reduce ? {} : { y: [12, 0] }} transition={{ duration: .8 }}><img src="/story/traditional-art.webp" alt="Colourful traditional devotional painting" width="735" height="899" /></motion.figure>
+        <motion.figure className={styles.brassPhoto} initial={false} animate={reduce ? {} : { y: [22, 0] }} transition={{ duration: .9 }}><img src="/story/brass.webp" alt="A brass Dhokra musician figure" width="736" height="736" fetchPriority="high" /></motion.figure>
+        <motion.figure className={styles.artistsPhoto} initial={false} animate={reduce ? {} : { y: [30, 0] }} transition={{ duration: 1 }}><img src="/story/artists.webp" alt="Artisans painting detailed figures together" width="735" height="765" /></motion.figure>
+        <motion.figure className={styles.potteryPhoto} initial={false} animate={reduce ? {} : { y: [38, 0] }} transition={{ duration: 1.1 }}><img src="/story/painting-pottery.webp" alt="A hand painting a blue floral ceramic bowl" width="736" height="977" /></motion.figure>
+        <p className={styles.collageCaption}>Every piece has<br/>a story <em>of its own.</em></p>
         <span className={styles.flower} aria-hidden="true">✺</span>
       </div>
-      <div className={styles.heroFoot}><span>Objects with a little more soul</span><span aria-hidden="true">Scroll to discover ↓</span></div>
     </section>
 
-    <motion.section {...reveal} className={styles.letter}>
-      <div><p className={styles.eyebrow}>The thought behind HandArt</p><h2>Not just a piece.<br/><em>A person’s craft.</em></h2></div>
-      <div className={styles.letterCopy}><p>We believe the story of an object begins long before it reaches your doorstep. It begins with an idea, a material, and someone willing to spend time making something of their own.</p><p>HandArt gives independent artisans a place to share their work — and gives you a way to discover it, meet the maker, and choose something that feels personal.</p><span className={styles.signature}>With love, HandArt</span></div>
-    </motion.section>
-
-    <section id="postcards" className={styles.archive} aria-labelledby="postcard-title">
-      <div className={styles.archiveHead}><div><p className={styles.eyebrow}>Notes from the world of making</p><h2 id="postcard-title">A postcard for you.</h2></div><p>Every craft has a story.<br/>Click a postcard to turn it over.</p></div>
-      <div className={styles.cards}>
-        {postcards.map((card, i) => <motion.div key={card.category} className={styles.cardWrap} initial={false} whileInView={reduce ? {} : { y: [18, 0] }} viewport={{ once: true, amount: .2 }} transition={{ duration: .6, delay: i * .1 }}>
-          <button className={`${styles.card} ${opened === i ? styles.open : ""}`} onClick={() => setOpened(opened === i ? null : i)} aria-label={`${opened === i ? "Close" : "Open"} postcard: ${card.title}`} aria-pressed={opened === i}>
-            <span className={styles.cardInner}>
-              <span className={styles.front} aria-hidden={opened === i}>
-                <span className={styles.cardTop}>THE HANDART POST <span>No. 0{i + 1}</span></span>
-                <span className={styles.photoFrame}><img src={card.image} alt={card.alt} loading="lazy" /></span>
-                <span className={styles.cardCategory}>{card.category} · Made with care</span>
-                <span className={styles.cardTitle}>{card.title}</span>
-                <span className={styles.flipHint}>Turn over to read <span aria-hidden="true">↗</span></span>
-              </span>
-              <span className={styles.back} aria-hidden={opened !== i}>
-                <span className={styles.backTop}>POST CARD <span className={styles.stamp} aria-hidden="true">✺<small>HANDART</small></span></span>
-                <span className={styles.eyebrow}>{card.label}</span>
-                <span className={styles.message}>{card.message}</span>
-                <span className={styles.cardSign}>{card.sign}</span>
-                <span className={styles.address}>To: A lover of handmade things<br/>From: The world of making</span>
-                <span className={styles.flipHint}>Turn back ↶</span>
-              </span>
-            </span>
-          </button>
-          <Link className={styles.categoryLink} href={`/products?category=${card.category}`}>Explore {card.category.toLowerCase()} <span aria-hidden="true">↗</span></Link>
-        </motion.div>)}
+    <section className={styles.mapSection} id="craft-map" aria-labelledby="map-heading">
+      <div className={styles.sectionHeading}><p className={styles.eyebrow}>Many places. Many hands. One shared love of craft.</p><h2 id="map-heading">Know the stories <em>of India.</em></h2><p>A journey through colour, material and the people who keep making.</p></div>
+      <div className={styles.mapLayout}>
+        <div className={styles.mapNote}><span className={styles.chapter}>01 / A living heritage</span><p>From a single stitch<br/>to a carefully shaped vessel,<br/>there is a world to discover.</p><span lang="hi" className={styles.hindiNote}>हर कला, एक कहानी।</span></div>
+        <figure className={styles.mapFigure}><img src="/story/india.webp" alt="Decorative illustrated map of India filled with regional craft motifs" width="1200" height="1600" loading="lazy"/><figcaption>Illustrated craft map · Artistic representation</figcaption></figure>
+        <nav className={styles.regionIndex} aria-label="Explore regional craft postcards"><span className={styles.chapter}>Choose a story</span>{crafts.map((craft, index) => <button key={craft.id} onClick={() => setSelected(craft)} aria-haspopup="dialog"><span className={styles.number}>{String(index + 1).padStart(2, "0")}</span><span>{craft.name}<small>{craft.region}</small></span><span aria-hidden="true">↗</span></button>)}</nav>
       </div>
     </section>
 
-    <section className={styles.belonging}>
-      <figure><img src="/crafts/textile-boat.jpg" alt="A sailboat framed by flowing floral textile artwork" loading="lazy"/><figcaption>A thread between the past and the everyday.</figcaption></figure>
-      <div><p className={styles.eyebrow}>A place for your craft story</p><h2>Tradition lives<br/>when we <em>keep making.</em></h2><p>Whether you make in a workshop, a studio, or a quiet corner of your home, there is a place for your work here.</p><p>Browse at your own pace. Ask the artisan about their piece. Agree delivery directly, and pay on delivery or handover.</p><div className={styles.actions}><Link className={styles.creamButton} href="/products">Find your next keepsake ↗</Link><Link className={styles.textLink} href={user?.role === "artisan" ? "/studio" : "/signup?role=artisan"}>{user?.role === "artisan" ? "Visit your studio" : "Share your craft"} →</Link></div></div>
+    <section className={styles.archive} id="postcards" aria-labelledby="archive-heading">
+      <div className={styles.archiveHeader}><div><p className={styles.eyebrow}>The HandArt postcard collection</p><h2 id="archive-heading">Little windows.<br/><em>Extraordinary stories.</em></h2></div><p>Pick a postcard.<br/>Take a closer look at the craft.</p></div>
+      <div className={styles.cards}>{crafts.map((craft, index) => <motion.div key={craft.id} className={styles.cardWrap} initial={false} whileInView={reduce ? {} : { y: [16, 0] }} viewport={{ once: true, amount: .1 }} transition={{ duration: .5 }}>
+        <button className={styles.postcard} onClick={() => setSelected(craft)} aria-label={`Open ${craft.name} postcard`} aria-haspopup="dialog"><span className={styles.perforated}><img src={`/story/${craft.id}.webp`} alt={`${craft.name}, ${craft.region}`} width="1000" height="1333" loading="lazy"/></span><span className={styles.cardCaption}><span><small>POSTCARD {String(index + 1).padStart(2, "0")} · {craft.region}</small><strong>{craft.name}</strong></span><span className={styles.openIcon} aria-hidden="true">↗</span></span></button>
+      </motion.div>)}</div>
     </section>
-    <footer className={styles.footer}><span>The HandArt</span><p>Thoughtfully found. Personally made.</p><Link href="/products">Continue exploring ↗</Link></footer>
+
+    <section className={styles.heritage} aria-labelledby="heritage-heading"><div className={styles.heritageCopy}><p className={styles.eyebrow}>The thread that connects us</p><h2 id="heritage-heading" lang="hi">कला: आत्मा की अभिव्यक्ति</h2><p>Art is an expression of the soul. HandArt is a place to discover the work, meet its maker, and carry a little of that story into your own home.</p><Link className={styles.button} href="/products">Discover the collection ↗</Link></div><img src="/story/heritage.webp" alt="Hindi reflection on art and heritage, alongside flowing bands of carved architecture and historic artwork" width="1300" height="1857" loading="lazy"/></section>
+    <footer className={styles.footer}><Link href="/">The HandArt</Link><p>Made by hands. Remembered by heart.</p><a href="#story-heading">Back to the beginning ↑</a></footer>
+    {selected && <Postcard craft={selected} close={() => setSelected(null)} />}
   </article>;
 }
