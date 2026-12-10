@@ -1,0 +1,25 @@
+name: HandArt public health
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/health.yml'
+      - 'backend/scripts/check-public-health.js'
+permissions:
+  contents: read
+concurrency:
+  group: public-health
+  cancel-in-progress: false
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node backend/scripts/check-public-health.js

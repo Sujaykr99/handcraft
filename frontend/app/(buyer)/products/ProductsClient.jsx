@@ -145,7 +145,7 @@ function ProductSkeleton() {
 }
 
 export default function ProductsClient() {
-  const { addToCart, wishlist, toggleWishlist, darkMode } = useApp();
+  const { addToCart, wishlist, toggleWishlist, darkMode, user } = useApp();
   const searchParams = useSearchParams();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -184,10 +184,11 @@ export default function ProductsClient() {
     return () => { active = false; clearTimeout(timer); };
   }, [search, category, sortBy, priceMax, page]);
   const filtered = products;
+  const emptyCatalogue = !loading && !failure && total === 0 && !search && !category && priceMax === 10000;
 
   return (
     <div style={{ background: bg, minHeight: "100vh", display: "flex", paddingTop: "80px" }}>
-      <aside className="shop-filters" style={{ width: "210px", flexShrink: 0, padding: "2.5rem 1.5rem", background: sideBg, borderRight: "1px solid rgba(30,27,23,0.06)", minHeight: "calc(100vh - 80px)", position: "sticky", top: "80px", alignSelf: "flex-start" }}>
+      {!emptyCatalogue && <aside className="shop-filters" style={{ width: "210px", flexShrink: 0, padding: "2.5rem 1.5rem", background: sideBg, borderRight: "1px solid rgba(30,27,23,0.06)", minHeight: "calc(100vh - 80px)", position: "sticky", top: "80px", alignSelf: "flex-start" }}>
         <p style={{ fontFamily: C.sans, fontSize: "10px", letterSpacing: "0.18em", textTransform: "uppercase", color: C.primary, marginBottom: "2rem" }}>
           Refine
         </p>
@@ -230,7 +231,7 @@ export default function ProductsClient() {
             </div>
           ))}
         </div>
-      </aside>
+      </aside>}
 
       <div className="shop-list" style={{ flex: 1, padding: "2.5rem 3rem" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "2.5rem" }}>
@@ -254,8 +255,14 @@ export default function ProductsClient() {
             {[...Array(6)].map((_, i) => <ProductSkeleton key={i} />)}
           </div>
         ) : failure ? <p role="alert">{failure}</p> : filtered.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "6rem 0" }}>
-            <p style={{ fontFamily: C.serif, fontStyle: "italic", fontSize: "1.5rem", color: muted }}>No artifacts found</p>
+          <div style={{ textAlign: "center", padding: "4rem 1rem", maxWidth: 640, margin: "auto", color: text }}>
+            <h2 style={{ fontFamily: C.serif, fontSize: "2rem" }}>{search || category || priceMax < 10000 ? "No matching pieces yet" : "Our first makers are on their way"}</h2>
+            <p style={{ margin: "1rem 0", lineHeight: 1.7, color: muted }}>{search || category || priceMax < 10000 ? "Try another category or clear your filters to explore the collection." : "We’re inviting artisans to share their handmade work. There are no products available to order yet — come back as makers add their listings."}</p>
+            <div style={{ display: "flex", gap: "1rem", justifyContent: "center", flexWrap: "wrap", alignItems: "center" }}>
+              {(search || category || priceMax < 10000) && <button onClick={() => { setSearch(""); setCategory(""); setPriceMax(10000); setPage(1); }} style={{ color: C.primary, textDecoration: "underline" }}>Clear filters</button>}
+              {!user && <Link href="/signup?role=artisan" style={{ background: C.primary, color: "white", padding: ".8rem 1.2rem", borderRadius: 30 }}>Join as an artisan</Link>}
+              <Link href="/how-it-works" style={{ color: dm ? "#f3bd99" : C.primary, textDecoration: "underline" }}>How HandArt works</Link>
+            </div>
           </div>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "1.5rem" }}>

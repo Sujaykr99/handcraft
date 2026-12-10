@@ -22,16 +22,17 @@ export default function HomePage() {
       <div className="hero-copy">
         <p className="craft-kicker">{buyer ? `Welcome back, ${user.name.split(" ")[0]}` : "The HandArt collection"}</p>
         <h1>Beauty in<br/>the <em>making.</em></h1>
-        <p>Discover Indian craft through the hands, materials and stories behind each piece.</p>
-        <div className="craft-actions"><Link href="/products">Shop the collection <span aria-hidden="true">↗</span></Link>
+        <p>Discover Indian craft through the hands, materials and stories behind each piece. We’re welcoming our first artisans — bring your handmade work to HandArt.</p>
+        <div className="craft-actions"><Link href="/products">Explore the collection <span aria-hidden="true">↗</span></Link>
         <Link href={buyer ? "/my-account" : user ? "/studio" : "/signup?role=artisan"}>{buyer ? "My account" : user ? "Artisan studio" : "Join as an artisan"}</Link></div>
       </div>
       <figure><img src="/crafts/weaver.jpg" alt="A weaver working at a spinning wheel, framed by painted textile motifs" fetchPriority="high"/><figcaption>Venkatagiri · Textile craft</figcaption></figure>
     </section>
-    <section className="craft-shelf"><div className="shelf-head"><h2>Shop by category</h2><Link href="/products">View collection →</Link></div>
+    <section className="craft-shelf"><div className="shelf-head"><h2>Explore by craft</h2><Link href="/products">View collection →</Link></div>
+    <p>Discover the kinds of craft you can share here. Category and story images are inspiration, not products for sale.</p>
     <div className="craft-categories">{categories.map(c=><Link key={c.name} href={c.href}><img loading="lazy" src={c.image} alt=""/><span>{c.name}</span></Link>)}</div></section>
     <section className="craft-story"><img loading="lazy" src="/crafts/textile-boat.jpg" alt="A sailboat framed by a flowing floral textile"/>
-      <div><p className="craft-kicker">Why HandArt</p><h2>Craft with purpose.</h2><p>Meet the makers behind the collection. Explore their workshops, discover regional techniques and choose pieces directly from artisan listings.</p><Link href="/our-story">Read our story →</Link></div></section>
+      <div><p className="craft-kicker">Why HandArt</p><h2>Craft with purpose.</h2><p>A place for independent makers, student creators and handmade businesses. Share your craft story, list what you can fulfil, and arrange delivery directly with your buyers. HandArt charges 0% commission; buyers pay you at delivery or handover.</p><Link href="/how-it-works">How HandArt works →</Link></div></section>
     <section className="craft-close"><h2>{buyer ? "Your collection" : "Begin your craft story."}</h2><div className="craft-actions">
       <Link href={buyer ? "/wishlist" : user ? "/studio" : "/signup"}>{buyer ? "Open wishlist" : user ? "Visit studio" : "Create an account"}</Link><Link href={buyer ? "/cart" : "/our-story"}>{buyer ? "Open cart" : "Our story"}</Link></div></section>
   </article>;

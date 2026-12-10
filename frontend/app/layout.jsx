@@ -3,10 +3,11 @@ import { AppProvider } from "@/context/AppContext";
 import RouteGuard from "@/components/layout/RouteGuard";
 import Navbar from "@/components/layout/Navbar";
 import Toaster from "@/components/ui/Toaster";
+import SiteFooter from "@/components/layout/SiteFooter";
 
 export const metadata = {
   title: "HandArt Marketplace",
-  description: "Discover handcrafted products from artisans worldwide",
+  description: "Join HandArt, a growing home for Indian handmade craft. Artisan registration is open, with COD and 0% commission.",
 };
 
 export default function RootLayout({ children }) {
@@ -23,6 +24,7 @@ export default function RootLayout({ children }) {
           <a className="skip-link" href="#main-content">Skip to content</a>
           <Navbar />
           <main id="main-content" tabIndex={-1}><RouteGuard>{children}</RouteGuard></main>
+          <SiteFooter />
           <Toaster />
         </AppProvider>
       </body>

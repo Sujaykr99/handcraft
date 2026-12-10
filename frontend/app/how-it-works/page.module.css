@@ -1,0 +1,13 @@
+.page { background: #fff8f1; color: #422825; padding: 7rem max(1.25rem, calc((100vw - 900px) / 2)) 4rem; line-height: 1.8; }
+.page[data-dark="true"] { background: #271d1b; color: #fff8f1; }
+.page header, .page section { max-width: 900px; }
+.page h1, .page h2 { font-family: 'Newsreader', Georgia, serif; line-height: 1.2; font-weight: 400; }
+.page h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); margin: 1rem 0; }
+.page h2 { font-size: 2rem; margin-bottom: 1rem; }
+.page section { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #ab886650; scroll-margin-top: 6rem; }
+.page p { margin-bottom: 1rem; }
+.page ol { list-style: decimal; padding-left: 1.5rem; }
+.page li { padding-left: .5rem; margin-bottom: 1rem; }
+.page a { text-decoration: underline; overflow-wrap: anywhere; }
+.page .button { display: inline-block; padding: .75rem 1.5rem; border-radius: 30px; color: #fff8f1; background: #9f402d; text-decoration: none; }
+.kicker { text-transform: uppercase; letter-spacing: .15em; font-size: .75rem; }

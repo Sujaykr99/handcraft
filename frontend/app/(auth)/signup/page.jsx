@@ -28,7 +28,7 @@ const roles = [
     title: "I am a Buyer",
     subtitle: "Shop handmade crafts",
     perks: [
-      "Browse thousands of handmade items",
+      "Discover handmade listings as artisans join",
       "Buy directly from artisans",
       "Save items to wishlist",
       "Track your orders",
@@ -43,7 +43,7 @@ const roles = [
     subtitle: "Sell your handmade crafts",
     perks: [
       "List your handmade products",
-      "Receive payments directly",
+      "Collect payment at delivery or handover",
       "Manage your orders",
       "Build your artisan profile",
     ],

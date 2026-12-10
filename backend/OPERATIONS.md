@@ -1,3 +1,33 @@
+# Operations update — 10 December 2026
+
+The current recruitment launch status is at `../PRODUCTION-CHECKLIST.md`. Older entries below describe historical states; current checkout is COD only at 0% commission.
+
+## Small-database encrypted snapshots
+
+For the current small replica-set database, a read-only transaction captures all application collections at one snapshot, so this method does not require stopping Render. Metadata/index changes during backup cause it to fail. Nonstandard collection options/views and datasets above 32 MB are deliberately rejected; use the existing controlled mongodump workflow for those cases.
+
+From `backend`, with private local `.env` configured:
+
+```powershell
+node scripts/backup-snapshot.js --directory C:/HandArtBackups --key-file C:/HandArtPrivate/backup.key
+```
+
+The result is canonical Extended JSON encrypted with AES-256-GCM. This **is not a mongodump archive**; do not give it to mongorestore. The existing key remains private and unchanged. Plaintext verification files are removed after the operation; private directories must retain their existing restricted permissions. The companion manifest records hashes, collection counts and restore status, not customer details.
+
+Use a separate empty local MongoDB process, with TTL deletion disabled, to verify a snapshot:
+
+```powershell
+node scripts/backup-verify.js --archive C:/HandArtBackups/FILE.ejson.enc --key-file C:/HandArtPrivate/backup.key --uri mongodb://127.0.0.1:27142
+```
+
+The verifier only accepts IPv4 loopback, chooses its own random database name, compares every document and index, then removes only its temporary database. It does not restore production or run application workers. Both 10 December snapshots passed this check; the latest includes the two archived demo records and zero public products. Existing orders/accounts were preserved. Manual backups should be repeated after meaningful data changes. No off-device copy or recurring backup job has been configured.
+
+## Availability monitoring
+
+`.github/workflows/health.yml` checks the public homepage and `/api/health` twice an hour with cold-start retries. Inspect the **HandArt public health** Actions runs and enable GitHub workflow-failure notifications for your account. A scheduled workflow is best-effort, not an uptime guarantee. Internal jobs still use the separate private monitor described below; do not put database/provider credentials in the public health workflow.
+
+---
+
 # HandArt monitoring and recovery
 
 ## Health and error checks

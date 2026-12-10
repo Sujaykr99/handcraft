@@ -1,3 +1,32 @@
+# Current launch status — 10 December 2026
+
+This section supersedes the historical checklists below. **Current phase: artisan recruitment, with no available products. COD/pay at handover only; 0% HandArt commission.** Razorpay activation, bank details, Route and online payments are out of scope.
+
+## Completed in this release
+
+- Archived the two owner-confirmed unavailable demo listings in MongoDB `test.archivedproducts`, retaining their IDs and records. They are removed from the public `products` collection and cannot be ordered. Accounts, prior orders, reviews, payment and refund records were not erased.
+- Confirmed the live catalogue has zero products. New genuine listings must come from the artisans themselves.
+- Added a welcoming empty catalogue, a direct artisan signup link, clear-filter guidance and mobile layout checks.
+- Updated the homepage/signup wording to invite the first artisans; removed the unsupported claim of thousands of available products. Category/story imagery is identified as inspiration rather than merchandise.
+- Added public `/how-it-works`, artisan setup instructions, COD/0% commission explanation, delivery/returns arrangements and the approved support email. Added sitewide help/contact links.
+- Confirmed live storefront/API health, protected profile/order/moderation routes, and read-only database operational checks: no flagged payment review, refund, email-job, stock or review-report problems.
+- Frontend lint/build and browser checks passed. All 61 backend tests passed against an isolated local replica set, zero skips. Production dependency audits: zero reported vulnerabilities.
+- Created encrypted snapshots before and after demo retirement. Both were restored into new local databases; every collection's document hashes and indexes matched. Verification databases were removed afterward. Current snapshot: `C:\HandArtBackups\handart-snapshot-2026-12-10T06-50-35-527Z.ejson.enc` (12 collections).
+- Added a public availability workflow in `.github/workflows/health.yml`: manual/on-change run and twice-hourly schedule after release. It checks storefront and database readiness through the public API, retries cold starts and fails the workflow on outage. It needs no database or email secrets. GitHub notification delivery depends on the owner's Actions notification settings; scheduled runs can be delayed or disabled after repository inactivity. This is availability monitoring, not a guarantee of immediate response or a replacement for internal job monitoring.
+
+## Owner-dependent items — still pending, not silently marked complete
+
+- Create and verify the HandArt website account `sujaykrsingh999@gmail.com`; it did not exist at the read-only check. Verify Render's `ADMIN_EMAILS` includes that email and that `/admin/reviews` opens for this account. No password or verification token has been invented.
+- Backups are on C drive, as requested. They do not survive loss of the computer. Copy encrypted archives to an external drive/private cloud under the owner's control, and keep the key separately recoverable. No off-device destination was provided.
+- Email domain authentication and independent inbox/recovery acceptance checks remain pending. Earlier user evidence showed order emails arriving in spam. Real first-artisan signup, delivery arrangements and order/email acceptance require an actual artisan and buyer; no fictitious listings or real orders were created for this release.
+- Continuous internal job alerting needs an always-on host and configured notification delivery. The existing private monitor is not running continuously. Free Render sleep can delay in-process COD reminders/expiry.
+
+The site can invite artisans without existing merchandise. This does not certify that every real-order or operational follow-up is complete. Release evidence is recorded below after deployment.
+
+---
+
+## Historical checklist (superseded where it conflicts with the current status)
+
 # HandArt production checklist
 
 CURRENT SCOPE (6 December 2026): COD/pay at handover ONLY, 0% commission. Online checkout is hidden and new online orders are disabled by default (ONLINE_PAYMENTS_ENABLED=false). Razorpay activation, bank/KYC and Route payouts are deferred, not COD launch blockers. Prior online-plan entries below are historical. Existing payment reconciliation is retained.
