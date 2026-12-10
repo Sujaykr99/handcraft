@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useApp } from "@/context/AppContext";
+import AccountMenu from "./AccountMenu";
 
 const C = {
   serif: "'Newsreader', Georgia, serif",
@@ -144,6 +145,7 @@ export default function Navbar() {
       <div style={{ display: "flex", alignItems: "center", gap: "1.5rem" }}>
         <button
           onClick={toggleDarkMode}
+          aria-label={dm ? "Use light theme" : "Use dark theme"}
           style={{
             background: "none",
             border: "none",
@@ -161,6 +163,7 @@ export default function Navbar() {
           <>
             <Link
               href="/wishlist"
+              aria-label="Wishlist"
               style={{
                 position: "relative",
                 display: "flex",
@@ -203,6 +206,7 @@ export default function Navbar() {
 
             <Link
               href="/cart"
+              aria-label="Shopping bag"
               style={{
                 position: "relative",
                 display: "flex",
@@ -247,70 +251,15 @@ export default function Navbar() {
           </>
         )}
 
-        {user ? (
-          <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-            {isArtisan ? (
-              <>
-                <Link
-                  href="/studio"
-                  style={{
-                    fontFamily: C.sans,
-                    fontSize: "0.75rem",
-                    color: dm ? "rgba(255,248,241,0.6)" : "#6b6560",
-                  }}
-                >
-                  Studio
-                </Link>
-                <Link
-                  href="/studio/profile"
-                  style={{
-                    fontFamily: C.sans,
-                    fontSize: "0.75rem",
-                    color: dm ? "rgba(255,248,241,0.6)" : "#6b6560",
-                  }}
-                >
-                  Profile
-                </Link>
-              </>
-            ) : (
-              <Link
-                href="/my-account"
-                style={{
-                  fontFamily: C.sans,
-                  fontSize: "0.75rem",
-                  color: dm ? "rgba(255,248,241,0.6)" : "#6b6560",
-                }}
-              >
-                My Account
-              </Link>
-            )}
-            <Link
-              href={isArtisan ? "/studio/profile" : "/my-account"}
-              title="Open your account"
-              style={{
-                fontFamily: C.sans,
-                fontSize: "0.75rem",
-                color: dm ? "rgba(255,248,241,0.6)" : "#6b6560",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                padding: 0,
-              }}
-            >
-              {user.name?.split(" ")[0]}
-            </Link>
-            <button onClick={() => { if (window.confirm("Sign out of HandArt?")) logout(); }} style={{ fontSize: ".75rem", color: linkColor, cursor: "pointer" }}>Sign Out</button>
-          </div>
-        ) : (
-          <div style={{ display: "flex", gap: "1rem", fontFamily: C.sans, fontSize: "0.75rem" }}>
-            <Link href="/login" style={{ color: dm ? C.surface : C.onSurface }}>
-              Login
-            </Link>
-            <Link href="/signup" style={{ color: dm ? C.surface : C.onSurface }}>
-              Signup
-            </Link>
-          </div>
-        )}
+        <Link
+          href={user ? (isArtisan ? "/studio/profile" : "/my-account") : "/login"}
+          style={{ fontFamily: C.sans, fontSize: ".75rem", color: linkColor }}
+        >
+          {user ? "My Account" : "Account"}
+        </Link>
+        <div style={{ display: "flex", color: linkColor }}>
+          <AccountMenu user={user} darkMode={dm} logout={logout} />
+        </div>
       </div>
     </nav>
   );

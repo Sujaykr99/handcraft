@@ -1,0 +1,8 @@
+.trigger { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; padding: 0; color: inherit; background: transparent; border: 1px solid transparent; border-radius: 50%; cursor: pointer; transition: background .2s, border-color .2s; }
+.trigger:hover, .trigger[aria-expanded="true"] { background: #9f402d15; border-color: #9f402d40; }
+.trigger:focus-visible, .action:focus-visible { outline: 2px solid #b25a43; outline-offset: 3px; }
+.panel { position: fixed; inset: auto; margin: 0; width: 200px; max-width: calc(100vw - 24px); padding: 8px; border: 1px solid #9f402d30; border-radius: 14px; background: #fff8f1; color: #3a3530; box-shadow: 0 12px 36px #26150f24; font-family: 'Plus Jakarta Sans', sans-serif; }
+.panel[data-dark="true"] { background: #271d1b; color: #fff8f1; border-color: #cf9e7950; }
+.name { margin: 0 6px 6px; padding: 10px 6px; border-bottom: 1px solid #9f402d30; font-size: .75rem; font-weight: 600; overflow-wrap: anywhere; white-space: normal; }
+.action { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: .8rem; text-decoration: none; cursor: pointer; text-align: left; }
+.action:hover { background: #9f402d15; }
